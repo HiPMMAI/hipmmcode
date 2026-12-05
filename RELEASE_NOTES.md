@@ -1,14 +1,48 @@
-# HiPMMCode v1.3.6 更新总结
+# HiPMMCode v1.3.15 更新总结
 
-手机消息在回合中送达，grok 过载会自动重试，会话按每条消息保存。
+同步到 v1.3.15。补齐许可证命令、场景插件、浏览器只读能力和界面命令。
 
-- **手机消息在回合中送达。** 远程控制发来的消息加入正在跑的这一轮，在下一次工具结果时送给模型，不再等整轮结束。`ctrl+enter` 或「Send now」立即发送。
-- **grok 过载自动重试。** 「The model is currently at capacity due to high demand」会在等待后重试。中途被掐断的回复保留已有文字，最多自动续 3 次。
-- **会话按每条消息保存。** 会话文件改为 `~/.hipmmcode/sessions/<id>.jsonl`。回合中途崩溃也能留住最后完成的一步。旧的 `.json` 会话仍可打开。
-- **粘贴和卡住的回复。** 粘贴图片显示为 `[Image #N]`。请求带 3.2 万 token 输出上限，重复回复不再撑满上下文。
-- **子代理和队友。** 后台子代理每 30 秒显示一句进度。队友颜色和关闭请求编号固定。会话由 `/rename`、计划批准或转入后台时命名。
+- **许可证。** 新增许可证查看和报告命令，方便核对当前安装的授权状态。
+- **场景插件。** 新增场景内容、场景工具和场景校验，支持按场景加载能力。
+- **浏览器只读。** 新增浏览器只读插件接口，避免只读场景误用写入操作。
+- **界面。** 新增目标视图、代理视图命令和 `!` 直接运行命令的入口。
 
-**平台：** macOS（Apple Silicon / Intel / universal，Developer ID 签名并公证）、Linux（x64 / arm64，musl 静态）、Windows（x64，未签名）。下载后请用 `SHA256SUMS` 校验。公开仓 tag：`v1.3.6`。桌面版独立版本，不要把 `desktop-v*` 设为 GitHub Latest。
+**平台：** macOS（Apple Silicon / Intel / universal，Developer ID 签名）、Linux（x64 / arm64，musl 静态）、Windows（x64，未签名）。下载后请用 `SHA256SUMS` 校验。公开仓 tag：`v1.3.15`。
+
+# HiPMMCode v1.3.14 更新总结
+
+友好界面换了一套更像桌面应用的外观，新增“VS Code 2026 Dark”主题和“跟随终端”颜色模式；浏览器自动化可以只为当前会话换浏览器，并修复 macOS 上开不了新标签页的问题。
+
+- **友好界面外观。** 宽屏（118 列以上）自动显示左侧边栏：新建会话、最近会话列表（可单独滚动，点一下切换）、常用入口；`Ctrl+\` 或顶栏 `◧` 收起展开，96 列以上也能手动打开。顶栏显示文件夹和会话名，点会话名可以重命名。卡片、面板、信任页、授权页改为圆角细线框；输入 `/` 或 `@` 时贴着输入框弹出小浮层，不再压暗整屏，`/` 列表按最近使用排序，Tab 补全命令。新增 `Ctrl+F` 对话内查找；点右侧滚动条直接跳转；Markdown 代码块加圆角外框（复制时不带边框）；底部状态栏压成一行；空输入时显示一行淡色快捷键提示；面板动画更快。`Alt+K`（输入框为空时也可按 `Ctrl+K`）打开命令面板。左侧最近会话按今天、昨天、7 天内、更早分组；超长代码块默认折叠，点开展开，复制后就地显示“✓ 已复制”；对话区滚动条可以拖动，`Alt+↑/↓` 按轮次跳转；“查看变更”可以一键全部展开或收起；草稿 3 行以上时显示行数和字数。钩子表单改为先选触发事件再填命令。
+- **新主题“VS Code 2026 Dark”。** 按 VS Code 默认“2026 Dark”终端里专业界面的配色调出：底色 `#191a1b`、正文 `#cccccc`、强调色 `#57a5cb`；卡片和填充稍亮一档，文件名用 `#ce9178`，在深色和 256 色终端下都分得开。在“设置 → 主题色”的主题商店里选择。
+- **新颜色模式“跟随终端”。** “设置 → 深浅色”多了“跟随终端”：页面底色就是终端自己的背景色，卡片和填充按底色自动提亮（浅色终端则压暗），主题色另选。启动时会向终端查询一次背景色（最多等 0.1 秒），终端不回答时用深蓝。
+- **浏览器自动化：本会话设置。** 浏览器配置文件（hm 专用 / 我的 Chrome）、无界面模式、操作提示标记可以只对当前会话生效，不写配置、不用重连，下一次用浏览器时按新设置连接，优先于环境变量和设置文件。友好界面在“电脑与浏览器”面板里直接点选；专业界面在 `/computer-use` 面板里用方向键切换，或用 `/computer-use browser mine|own|headless on|off|presence auto|off|always`；`/computer-use status` 会标出哪几项是本会话设置的。“我的 Chrome”需要先在 `chrome://inspect/#remote-debugging` 打开远程调试。
+- **问题修复。** macOS 上 hm 专用的 Chrome 关掉全部窗口后进程还在，hm 再开标签页时一直报 `Failed to open new tab - no browser is open`；现在会自动新开窗口。
+
+**平台：** macOS（Apple Silicon / Intel / universal，Developer ID 签名）、Linux（x64 / arm64，musl 静态）、Windows（x64，未签名）。下载后请用 `SHA256SUMS` 校验。公开仓 tag：`v1.3.14`。
+
+# HiPMMCode v1.3.13 更新总结
+
+新增友好界面：用按钮和面板代替斜杠命令；专业界面对齐 Claude Code 2.1.329，补齐子代理、后台任务和 SDK 事件；没设模型时按渠道选默认模型。
+
+- **友好界面。** 输入 `/ui friendly`（或 `--ui friendly`、`HIPMMCODE_UI`、`ui.style`）进入全屏的按钮式界面，背后是同一个 hm；面向 HiPMMCode 平台会员（普惠、高级、尊享三档），登录后凭证 7 天内断网也能用。默认按钮栏有模型、权限、计划模式、新建会话、任务、上下文，按钮可以自己增删排序；功能面板分组列出全部操作，可搜索。模型做事的过程按步骤卡显示，权限确认、提问、计划确认都是点按钮回答。界面语言 5 种、主题色 6 种，支持深色和浅色；中文按标点禁则折行，流式输出不闪。终端是 `TERM=dumb`、不是 UTF-8、窗口小于 50×16，或用了还不支持的启动参数时，自动用专业界面。MCP 服务的添加删除和远程控制也能在面板里完成。输入历史跨会话保留，以 `!` 开头可以直接运行命令。渠道、账号、自建网关的团队成员管理、关于与更新、定时任务、记忆、后台会话等面板都能在功能面板里打开（其中 6 个面板要连上后台才能用）；斜杠命令和别名都能直接执行。“从此处回退”可以回退会话、代码或两者；`--agent`、`--add-dir`、`--mcp-config` 等启动参数不再退回专业界面；新建定时任务可选“持久保留”，重启后仍在；新增钩子面板（可以添加、删除钩子，点设置文件直接打开编辑，改动下个会话生效）；渠道面板跟随界面语言；环境诊断面板改为中文（目前只有中文），平台会员登录也算已登录。按钮和功能名称统一为更规范的说法（如“从此处回退”“权限模式”“恢复会话”“查看变更”“环境诊断”“MCP 服务”“子代理”，权限模式叫逐项确认、自动接受编辑、计划模式、跳过确认、智能审批、自动拒绝），旧名称仍可搜索。
+- **没设模型时按渠道选默认模型。** OpenAI 用 `gpt-6.2-astra`，anthropic 用 Sonnet，anthropic-claude 和平台会员用 `claude-opus-5-5`；原来一律回落到 `gpt-4o-mini`。模型校验改到后台，启动更快。
+- **子代理与多智能体。** 前台子代理卡在没人回答的权限确认上时可以转到后台（默认关闭）；Agent 工具说明按调用方生成；`HIPMMCODE_WORKER_CHECKIN_SCHEDULE` 定时提醒仍在跑的工作；代理定义支持 `autoCompactWindow`。
+- **后台任务。** `-p` 模式下后台 shell 有时限、结束后最多等 10 分钟，不再无限等待；任务被停止时写明原因；非 0 退出码附带解释。
+- **SDK 与 stream-json。** 新增 `task_started`、`task_progress`、`task_updated`、`task_notification` 事件和 `stop_task`；子代理消息默认只转发工具调用，`--forward-subagent-text` 转发全部；支持 `--json-schema`、`-r`、`--permission-prompts none`；费用和统计计入子代理；Anthropic 渠道下，assistant 消息带上服务端搜索和抓取的块；`-p` 下 PreToolUse 钩子可以返回 `defer`，之后用 `--resume` 补跑被延后的工具。
+- **权限与工具。** 新设置 `blockReadsOutsideWorkingDirectories`、`denyInsteadOfPrompting`；连接 IDE 时 Edit / Write 在 IDE 里看对比并确认；GBK 等编码的文件能读；受保护文件清单与 Claude Code 一致；bypass 下带 `&` 的命令不再被拦下询问（已复测）；auto 模式下第一次读工作目录以外的文件时弹 Claude Code 的四选项确认，分类器放行的调用显示 `Allowed by auto mode`，拦下时输入框上方提示 `N recent blocks by auto mode`。
+- **MCP、钩子、设置、会话。** MCP 遇到 401 在后台刷新登录、不弹浏览器，超大结果存文件；支持 `managed-mcp.json` 统一管控，新增 `mcp get` 健康检查、`mcp serve` 和 ReadMcpResourceDirTool；钩子对齐 14 项；设置类型写错时指出是哪一项；`--resume` 可按关键词查找，ID 不存在时报错；`/resume` 支持归档，新增 `--from-pr`、`--tmux`；`/plan open` 用编辑器打开计划。Alt+T 改为“思考开 / 关”对话框，`keybindings.json` 认得 Claude Code 的全部动作名。
+- **模型。** GPT-6 系列按各型号的思考强度档位发送、不再发采样参数；Opus 5.5、Fable 5.2 等新模型按能力注入系统提示；`opusplan` 和 `[1m]` 模型可用，费用按实际模型计算；Claude 模型改用 Claude Code 的显示名（如 `Opus 5.5`）。
+- **对话框。** 专业界面的通用对话框左边距和 Claude Code 2.1.329 一样改为 2 格，/effort、/help、/resume、/config、/permissions、/skills、/memory 等的底部按键提示照 2.1.329 的写法；/status 里过长的值换行显示，不再截断。
+- **问题修复。** 全屏执行命令时编号反复跳动；后台 shell 输出里的控制序列原样打到屏幕上；后台 shell 面板按 Esc 后输入框乱码；stream-json 下 Opus 5.5 报 400；WebSearch 在 Claude 订阅通道报 400；OpenAI 新模型带工具时报 400；`-p` 下子代理完成后官方渠道空等约 6 分钟；1 小时缓存写入的费用算低；专业界面里带换行的链接地址被当成链接；报错输出到文件或管道时 `Error:` 仍带颜色码。NotebookEdit 插入后报新单元格 id，读取上限 100MB。
+
+**平台：** macOS（Apple Silicon / Intel / universal，Developer ID 签名）、Linux（x64 / arm64，musl 静态）、Windows（x64，未签名）。下载后请用 `SHA256SUMS` 校验。公开仓 tag：`v1.3.13`。
+
+# HiPMMCode v1.3.4 更新总结
+
+Grok 调用 Artifact 不再只发空参数、反复重试。
+
+- **Artifact 参数改为平铺，和 Claude Code 一致。** 原来的参数按 8 种用法分成 8 套（顶层 `anyOf`），Grok 填不进去，只会发出空参数 `{}`，同一次回复里能连发上千个空调用。现在所有参数列在顶层，`action` 选一种；不写 `action` 时按 publish 处理（和 Claude Code 相同）；update、set_visibility、delete 缺 `hash` 时直接报错。用 grok-4.7 实测：新建页面时第一步正常发出 `{"action":"quickstart"}`。
 
 # HiPMMCode v1.3.3 更新总结
 
@@ -21,8 +55,12 @@
 - **执行完不再自动冒出旧消息。** 一轮刚结束时滚动滚轮，输入框里不会再出现以前发过的消息或 `[Image #N]`。原因是交接时鼠标上报会短暂关闭，macOS 终端、iTerm2、Ghostty 会把这时的滚轮当成 ↑ 键，调出了历史记录；现在全屏期间鼠标上报一直开着。回车发送时，输入框清空和消息进入对话记录在同一帧完成（和 Claude Code 一样），不再残留已发出的文字，光标也不会闪出来。
 - **只有真正失败的才是红点。** 和 Claude Code 一样：运行中是灰点，命令成功是绿点，只有失败的命令是红点。一组命令跑完后不显示点，组里某个 `grep` 没搜到也不会把整组标红；按 Ctrl+O 展开仍能看到失败的那条是红色。
 - **上下文和压缩跟得上。** `/compact` 后和切换模型后显示的上下文算上了工具定义，并保留上一次的真实用量，发下一条消息时不再突然变大。从大窗口模型（DeepSeek，100 万）切到小窗口模型（Grok 4.7，50 万）时，会在发出下一条消息前先压缩，而不是把自动压缩关掉。回合结束时判断压缩用的数和底部条一致，显示「100% · 0% until auto-compact」就会压缩。回合中途压缩后，回合结束时不再崩溃退出（`range start index … out of range`）。`serve`/SDK 会话和 `exec` 模式也会自动压缩了。
+- **操作更跟手。** 对照 Claude Code 源码排查卡顿：一轮结束时不再白等后台检查（原来最多 250 毫秒）；git 根目录和分支改为缓存（和 Claude Code 一样最多记 50 条），每轮结束启动的 git 进程从约 24 个降到 3 个；底栏的 `git:(main*)` 改到后台查询，大仓库里切换模式不再卡；流式输出的刷新间隔从 33 毫秒改为 16 毫秒（和 Claude Code 一致）。在 3 万个文件的仓库里用调试版实测：Shift+Tab 85→12 毫秒，Esc 中断后回到输入框 406→81 毫秒，排队的消息在上一轮结束后约 91 毫秒发出（原来约 214 毫秒）。
+- **后台 shell 详情实时更新。** 按 ↓ 打开某个后台 shell，输出和运行时长每秒刷新（和 Claude Code 一样）；查看时命令结束会直接显示 done；回合中弹出权限确认时，面板自动让开。
+- **auto 模式下删除不再固定弹窗。** `/allow`「除删除外全部允许」预设写入的 `Bash(rm:*)` 等删除规则，在 auto 模式下交给 auto 模式判断，不再弹「Ask rule … overrides auto mode」；判断有风险时拒绝执行，让模型换个做法。你自己写的 ask 规则仍要手动确认，非 auto 模式下删除照旧确认。
+- **生视频、配音走原生工具。** GenerateVideo、GenerateSpeech 不再延迟加载，模型不会再绕开它们自己写脚本拼视频。GenerateVideo 只在接好原生视频模型的渠道（Grok Imagine、通义 HappyHorse）提供；Grok 查询进度时遇到断网、429、5xx 会等 5 秒继续查同一个任务，不再已经扣费却拿不到视频。GenerateSpeech 所有渠道都能用：渠道没有原生语音或原生失败时，改用本机合成（edge-tts → macOS say → espeak-ng，整句合成），结果里写明「本地合成」。原生生视频失败时，自动改用新的内置技能 `video-script` 用脚本做（先出分镜，字幕和配音按整句，交付前自检）。生图、生视频、配音的工具行会显示提示词首行。
 
-**平台：** macOS（Apple Silicon / Intel / universal，Developer ID 签名并公证）、Linux（x64 / arm64，musl 静态）、Windows（x64，未签名）。下载后请用 `SHA256SUMS` 校验。公开仓 tag：`v1.3.3`。桌面版独立版本，不要把 `desktop-v*` 设为 GitHub Latest。桌面版独立版本，不要把 `desktop-v*` 设为 GitHub Latest。
+**平台：** macOS（Apple Silicon / Intel / universal，Developer ID 签名）、Linux（x64 / arm64，musl 静态）、Windows（x64，未签名）。下载后请用 `SHA256SUMS` 校验。公开仓 tag：`v1.3.3`。桌面版独立版本，不要把 `desktop-v*` 设为 GitHub Latest。16 件上传集在 `dist/upload-v1.3.3/`。GitHub Latest 在发布前仍是 v1.2.3。
 
 # HiPMMCode v1.3.2 更新总结
 
@@ -36,7 +74,7 @@
 - **手机跟着终端换对话。** 终端里 `/resume` 换到另一段对话、或 `/clear` 清空后，手机的聊天视图跟着换成新对话（原来一直停在旧对话）。从手机发不带参数的 `/resume`，不再打开手机看不到的终端选择器、回一句 `Resume cancelled`，而是列出这个文件夹最近的对话，每行一条 `/resume <id>`。
 - **重开 `/rcl` 后手机看到完整对话。** 同一段对话里再次开启远程控制（关过终端、`--resume` 回来、中途关过 `/rcl`）时，会复用上次的远程会话，但其中只有远程控制开着时说的内容，中间那段手机上看不到。现在复用时先清空手机上的显示，再补发整段对话（和 `/resume` 相同），手机和电脑一致。手机发起的会话不受影响。
 
-**平台：** macOS（Apple Silicon / Intel / universal，Developer ID 签名，本次未公证）、Linux（x64 / arm64，musl 静态）、Windows（x64，未签名）。下载后请用 `SHA256SUMS` 校验。公开仓 tag：`v1.3.2`。桌面版独立版本，不要把 `desktop-v*` 设为 GitHub Latest。
+**平台：** macOS（Apple Silicon / Intel / universal，Developer ID 签名）、Linux（x64 / arm64，musl 静态）、Windows（x64，未签名）。下载后请用 `SHA256SUMS` 校验。公开仓 tag：`v1.3.2`。桌面版独立版本，不要把 `desktop-v*` 设为 GitHub Latest。16 件上传集在 `dist/upload-v1.3.2/`。GitHub Latest 在发布前仍是 v1.2.3。
 
 # HiPMMCode v1.3.1 更新总结
 
@@ -45,11 +83,17 @@
 - **启动标志。** 启动页左边是 12 行彩色盲文点阵的 HM Bot：弹簧天线、金头箍、金耳机、眨眼笑脸和蓝围巾。
 - **实时状态。** 转圈行写出正在做的事（`Reading`、`Writing`、`Running a web search`），带用时、token 数和思考状态。
 - **ultrathink。** 输入 `ultrathink`，这一轮的推理强度升到 xhigh，模型不支持时升到最高档。`CLAUDE_CODE_DISABLE_ULTRATHINK=1` 可以关掉。
-- **Markdown。** 斜体、粗斜体、删除线、自动链接、嵌套有序列表、引用竖线、转义和行尾反斜杠，显示和 Claude Code 一致。
+- **Markdown。** 斜体、粗斜体、删除线、自动链接、嵌套有序列表、引用竖线、转义和行尾反斜杠，显示和 Claude Code 一致。无序列表按层级显示 `•`、`◦`、`▪`，复制出来仍是 `- `。
 - **生成中不跳动。** 回复写的过程中看到的，就是写完后留下的样子。工具行和下面的回复之间保持一个空行；没写完的标题、列表项、行内代码等这一行写完再显示；表格整张写完才出现；调工具前的思考不再显示两次。
 - **换行宽度。** Linux 和 Windows 上，回复每行写满整个终端，和 Claude Code 一致，句末的 `。` 不会单独掉到下一行。macOS 上 `⏺` 圆点占两格，仍留出两列。中英混排继续按字换行。
 - **远程控制。** 输入框右上角显示 `/rc`、`/rcl` 的状态（`● /rcl active`、`○ /rc /rcl off`），推理强度留在底栏。`/rcl` 直连本机中转，开着 Clash、Surge 这类系统代理时不再报 502。
-- **手机控制。** 新增 `/remote-control-sessions`（`/rcs`）：列出这台电脑所有远程会话（`/rc`、`/rcl`、手机新建的）和连着的手机，可以断开或结束单个会话、显示二维码、断开某台手机并删掉它的 SSH 密钥；`hipmmcode remote-control --list` 打印同一份列表，`--disable`、`--enable` 整机开关。手机发来的斜杠命令不会在电脑上弹面板卡住：用量、状态、上下文以文字回到手机，只对电脑终端有意义的命令会说明原因。手机可以发图片和 PDF（作为这一轮的附件），用 `@` 补全会话目录里的文件，查看改动（diff）。手机还能浏览、打开会话目录里的文件（`~/.ssh` 这类敏感文件不给读），也能接着电脑上保存的对话继续（在那个会话的 tmux 里以 `--resume` 启动）。从手机新建的会话不会再卡在“是否信任此文件夹”的提示上。
+- **本机代理。** `~/.zshrc` 里留着 `HTTPS_PROXY=http://127.0.0.1:7890` 这类指向本机的代理、但 VPN 没开时，hipmmcode 自动直连，平台会员渠道不开 VPN 也能用。VPN 开着就照常走代理，中途开关也会跟着切换。指向其他机器的代理不受影响。第三方 Grok 网关请用 `XAI_BASE_URL` + `XAI_API_KEY`（`GROK_MODELS_BASE_URL` 不是 hipmmcode 的变量，写了会落回官方 `api.x.ai`），这样不开 VPN 也能用 Grok；`xai-oauth`（SuperGrok 登录）始终连官方地址。
+- **Artifact 和 Claude Code 同一种做法。** 要做网页、报告、讲解页时，模型第一步调用 `Artifact` 的 `quickstart` 拿到设计规范，然后自己写 HTML 页面，最多用 `check` 检查一次就发布，不再先加载其他设计技能，也不再反复截图。规范要求先判断处理方式：介绍、报告、方案这类页面朴素精致，不加导航栏、行动按钮、大标题区和数字卡片带；落地页、游戏、工具才用更有设计感的处理。页面默认中文，颜色写成 `:root` 变量，深色模式同时跟随系统和手动切换，手机宽度两侧 16px、不横向滚动。页面可以只从 `<title>` 开始写，发布时自动套上外壳。新增 `check`（离线检查桌面和手机版式、标题、背景、深色写法）、`edits`（只改文件片段再发布）、`description` 和 `icon`；同目录引用的样式、脚本、图片自动内联成一个页面。不发布冒充真人或机构、伪造记录、骗取账号或支付信息的页面，别人的文件必须读完才发布。Markdown 发布、模板、信息图和精修照旧保留，三个模板和信息图也改成中文字体、三态深色和 16px 边距。
+- **Grok 生图生视频对齐官方文档。** `generate_image` 新增 `input_image`，可以改一张图（工作区图片、https 链接或 data URI，走 `/images/edits`，只在 Grok 渠道可用）。`generate_video` 的参考图上限按模型区分：`grok-imagine-video-1.5` 最多 14 张，`grok-imagine-video` 最多 7 张；比例新增 `21:9`、`5:2`。编辑视频只发官方接受的字段（不再带时长、比例、分辨率）；续写视频的时长是新增部分，2–10 秒、默认 6 秒；编辑和续写都按官方文档使用 `grok-imagine-video`。以上均经 sub2api 网关真实生成验证（2k、21:9、改图、1080p、参考图加尾帧加配音、编辑、续写）。
+- **手机连着时，电脑上的对话不再闪。** 手机发来消息、或改了权限模式时，全屏界面原来会先退回普通终端再重新进入，中间露出一帧逐行输出的旧内容。现在接下来要跑的是普通对话或只是重画底栏时，保持在全屏里原地刷新；只有斜杠命令、Bash 命令这类要在普通终端输出的，才照旧切出去。
+- **手机上的「完成」行和终端一样。** 每轮结束时，Remote Control 把终端显示的那一行（`✻ Worked for 12s · done 22:49`）随 `result` 一起发给手机（`turn_line`），手机原样显示，用时、完成时刻、动词都和电脑一致；终端关了用时显示时也不发。
+- **公司名不再写错。** 身份介绍里加上中文全称「北京涌智星河科技有限公司」，并要求按原样书写；原来只给英文全称，模型用中文回答时会把 YongZhi 自己翻成「永智」。
+- **手机控制。** 新增 `/remote-control-sessions`（`/rcs`）：列出这台电脑所有远程会话（`/rc`、`/rcl`、手机新建的）和连着的手机，可以断开或结束单个会话、显示二维码、断开某台手机并删掉它的 SSH 密钥；`hipmmcode remote-control --list` 打印同一份列表，`--disable`、`--enable` 整机开关。手机发来的斜杠命令不会在电脑上弹面板卡住：用量、状态、上下文以文字回到手机，只对电脑终端有意义的命令会说明原因。手机可以发图片和 PDF（作为这一轮的附件），用 `@` 补全会话目录里的文件，查看改动（diff）。手机还能浏览、打开会话目录里的文件（`~/.ssh` 这类敏感文件不给读），也能接着电脑上保存的对话继续（在那个会话的 tmux 里以 `--resume` 启动）。从手机新建的会话不会再卡在“是否信任此文件夹”的提示上。`/rcs` 主列表只列开着远程的会话，没开的收在「Terminals with Remote Control off (N)」里，打字就能按标题或目录找到某个终端，直接给它打开 `/rcl` 或 `/rc`（它在当前这一轮结束后连上）。命令行用 `hipmmcode remote-control --list --all` 列出全部终端，`--start <pid>` 打开（加 `--platform` 为 `/rc`）。列表很长时可以滚动。开 `/rc`、`/rcl` 之前说过的话会一起同步到手机。提问前面拼了记忆时，手机发的消息不再显示两次。手机连上、断开或重连时，电脑终端只原地刷新右下角，不再整屏闪一下。手机打开的终端和手机新建的会话用 24 位真彩色，配色和电脑上一致。
 - **斜杠菜单和 MCP。** 模糊搜索排序一致。MCP 支持进度、表单问答、列表刷新、资源模板和参数补全。
 - **权限。** `permissions.blockWritesOutsideWorkingDirectories` 打开后，任何模式下 Write、Edit、NotebookEdit 都不能写工作目录之外。被规则拒绝的调用显示 `Not run · permission denied` 和原因。
 - **命令超时。** 命令到了超时时间转到后台继续跑，带上已有输出。
