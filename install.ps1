@@ -1,4 +1,5 @@
-# hipmmcode installer for Windows — downloads the prebuilt binary.
+# hipmmcode installer for Windows — downloads the prebuilt binary
+# (official download server first, GitHub Releases as the fallback).
 #   irm https://raw.githubusercontent.com/HiPMMAI/hipmmcode/main/install.ps1 | iex
 #
 # Requires Windows 10+ (bundled `tar`) and PowerShell 5.1+.
@@ -13,15 +14,97 @@ $installDir = if ($env:HIPMMCODE_INSTALL_DIR) { $env:HIPMMCODE_INSTALL_DIR } els
 # negotiate TLS 1.2 — GitHub requires it. Force TLS 1.2 so the download works.
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
+# Official download server, tried before GitHub. HIPMMCODE_MIRROR overrides the
+# base URL; "off" (or "0"/"none") goes straight to GitHub — an empty value
+# cannot be set on Windows. A custom HIPMMCODE_REPO without a mirror override
+# also skips it (the server only has official builds). Must be the www. host:
+# the bare domain redirects to an empty reply.
+if ($null -ne $env:HIPMMCODE_MIRROR) {
+    $mirror = $env:HIPMMCODE_MIRROR
+} elseif ($null -ne $env:HIPMMCODE_UPDATE_MIRROR) {
+    $mirror = $env:HIPMMCODE_UPDATE_MIRROR
+} elseif ($env:HIPMMCODE_REPO) {
+    $mirror = ""
+} else {
+    $mirror = "https://www.hipmmai.com/hipmmcode/releases"
+}
+$mirror = $mirror.Trim().TrimEnd('/')
+if (@("0", "off", "none", "false", "disable", "disabled") -contains $mirror.ToLower()) { $mirror = "" }
+
 $label = "windows-x64"
-$url = "https://github.com/$repo/releases/latest/download/hipmmcode-$label.tar.gz"
-Write-Host "Downloading $url ..."
+$asset = "hipmmcode-$label.tar.gz"
+
+# The hash SHA256SUMS lists for $asset, lower-cased ($null if none).
+function Get-ExpectedSha256([string]$sumsPath, [string]$name) {
+    foreach ($line in Get-Content -LiteralPath $sumsPath) {
+        $parts = -split $line
+        if ($parts.Count -ge 2 -and $parts[1].TrimStart('*') -eq $name) { return $parts[0].ToLower() }
+    }
+    return $null
+}
+
+function Get-ActualSha256([string]$path) {
+    (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLower()
+}
 
 $tmp = Join-Path $env:TEMP ("hipmmcode-" + [System.Guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 try {
     $tarball = Join-Path $tmp "hipmmcode.tar.gz"
-    Invoke-WebRequest -Uri $url -OutFile $tarball -UseBasicParsing
+    $sums = Join-Path $tmp "SHA256SUMS"
+
+    # 1) Official download server: the package and SHA256SUMS from latest/. Its
+    #    checksum is mandatory — anything short of a verified match (unreachable,
+    #    slow, missing file, mismatch) falls back to GitHub below.
+    $fetched = $false
+    if ($mirror) {
+        $mirrorDir = "$mirror/latest"
+        Write-Host "Downloading $mirrorDir/$asset ..."
+        try {
+            Invoke-WebRequest -Uri "$mirrorDir/SHA256SUMS" -OutFile $sums -UseBasicParsing -TimeoutSec 15
+            Invoke-WebRequest -Uri "$mirrorDir/$asset" -OutFile $tarball -UseBasicParsing -TimeoutSec 600
+            $expected = Get-ExpectedSha256 $sums $asset
+            $actual = Get-ActualSha256 $tarball
+            if ($expected -and $actual -eq $expected) {
+                Write-Host "SHA256 verified."
+                $fetched = $true
+            }
+            elseif ($expected) {
+                Write-Host "SHA256 mismatch on the download server for $asset (expected $expected, got $actual); trying GitHub..." -ForegroundColor Yellow
+            }
+            else {
+                Write-Host "The download server's SHA256SUMS has no entry for $asset; trying GitHub..." -ForegroundColor Yellow
+            }
+        }
+        catch {
+            Write-Host "Download server unavailable ($($_.Exception.Message)); trying GitHub..." -ForegroundColor Yellow
+        }
+        if (-not $fetched) {
+            Remove-Item -Force -ErrorAction SilentlyContinue -LiteralPath $tarball, $sums
+        }
+    }
+
+    # 2) GitHub Releases. The checksum is best-effort here (an older release
+    #    may lack SHA256SUMS), but a mismatch is always fatal.
+    if (-not $fetched) {
+        $url = "https://github.com/$repo/releases/latest/download/$asset"
+        Write-Host "Downloading $url ..."
+        Invoke-WebRequest -Uri $url -OutFile $tarball -UseBasicParsing
+        $expected = $null
+        try {
+            Invoke-WebRequest -Uri "https://github.com/$repo/releases/latest/download/SHA256SUMS" -OutFile $sums -UseBasicParsing -TimeoutSec 30
+            $expected = Get-ExpectedSha256 $sums $asset
+        }
+        catch { }
+        if ($expected) {
+            $actual = Get-ActualSha256 $tarball
+            if ($actual -ne $expected) {
+                throw "SHA256 mismatch for ${asset}: expected $expected, got $actual"
+            }
+            Write-Host "SHA256 verified."
+        }
+    }
+
     # Windows 10+ ships bsdtar as `tar`; it reads .tar.gz natively.
     tar -xzf $tarball -C $tmp
     if ($LASTEXITCODE -ne 0) { throw "tar extraction failed" }

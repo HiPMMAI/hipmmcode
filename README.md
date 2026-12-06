@@ -4,7 +4,9 @@
 
 **hipmmcode** is a provider-agnostic AI coding agent for your terminal: a fullscreen TUI that orchestrates teams of LLM agents across 29+ model channels (Anthropic, OpenAI, Gemini, DeepSeek, Kimi, MiniMax, DashScope, GLM, custom proxies, …).
 
-**New in v1.3.4 — Grok no longer sends empty Artifact calls over and over.** Artifact now takes flat parameters, as in Claude Code: every field at the top level and `action` picking one (publish when omitted). The old per-action shapes made Grok send only `{}`, sometimes thousands of times in one reply.
+**New in v1.3.16 — tighter permission checks, steadier SDK runs and a professional UI refresh.** deny / ask rules now see every part of a compound command and PowerShell statement; `-p` and SDK runs report actions auto mode could not check as errors, survive a closed stdin and repair interrupted tool calls on resume; MCP replies over HTTP and SSE fail fast instead of hanging; a new `Interrupt` hook fires when a turn is interrupted; `/help`, the trust dialog and the `/` menu are redone, with effort step keys and collapsed long diffs; unsupported subcommands exit with a clear error. Install or upgrade from the official download server: `curl -fsSL https://www.hipmmai.com/hipmmcode/releases/latest/install.sh | bash` (macOS / Linux) or `irm https://www.hipmmai.com/hipmmcode/releases/latest/install.ps1 | iex` (Windows). macOS builds are Developer ID signed and notarized; verify any download with `SHA256SUMS`.
+
+**New in v1.3.4 — Grok no longer sends empty Artifact calls over and over.** Artifact now takes flat parameters: every field at the top level and `action` picking one (publish when omitted). The old per-action shapes made Grok send only `{}`, sometimes thousands of times in one reply.
 
 **v1.3.3 — no flicker or leftovers in the fullscreen terminal.** Every panel is written over in place inside one synchronized update, so arrow keys, closing a panel, a finished background task and pages like `/help` no longer blank the screen first. Ctrl+Enter sends the composer line now, as [Send now] does. Exit 1 from `grep`, `diff`, `test` and similar is shown as a result, not a failure. Turning Remote Control off waits at most 3 seconds. A scroll as a turn ends no longer recalls an old prompt, and only a command that failed shows a red dot. The context figure stays true after `/compact` and a model switch, switching to a smaller window compacts before the next message, a compaction in the middle of a turn no longer crashes the session, and `serve`/SDK and `exec` sessions auto-compact too. Keys respond faster (Shift+Tab, Esc and queued messages), background shell details refresh every second, `/allow` delete rules are judged by auto mode in auto mode, and video and speech use the native tools, with local speech and a `video-script` skill as fallbacks.
 
@@ -66,7 +68,7 @@
 
 **New in v0.15.0 — xAI Grok device-code OAuth, Imagine images, Responses web search.** `hipmmcode model xai-oauth` signs in with a device code (or reuses `~/.grok/auth.json`); tokens auto-refresh. `GenerateImage` uses xAI Imagine on Grok channels; `WebSearch` uses Responses `web_search`. DeepSeek V4 API ids and the mid-turn **[Send now]** / double-Enter queue polish round out the release. See the [release notes](RELEASE_NOTES.md) for details.
 
-**New in v0.14.1 — Claude-matched scrolling and explicit provider search routing.** Mouse-wheel scrolling ports Claude Code 2.1.220's complete time-driven acceleration model, detects current VS Code/xterm.js releases without an obsolete version ceiling, and is black-box verified against Claude Code in tmux and real VS Code. True Anthropic-native endpoints use hosted `web_search_20250305`, while OpenAI-compatible channels and Anthropic-shaped proxies that return ordinary `tool_use` calls use client-side AnySearch. The Unix Bash launcher also removes a conflicting process-group setup that made `setsid()` fail with `EPERM` on macOS.
+**New in v0.14.1 — Smoother scrolling and explicit provider search routing.** Mouse-wheel scrolling uses a complete time-driven acceleration model, detects current VS Code/xterm.js releases without an obsolete version ceiling, and is black-box tested in tmux and real VS Code. True Anthropic-native endpoints use hosted `web_search_20250305`, while OpenAI-compatible channels and Anthropic-shaped proxies that return ordinary `tool_use` calls use client-side AnySearch. The Unix Bash launcher also removes a conflicting process-group setup that made `setsid()` fail with `EPERM` on macOS.
 
 **New in v0.13.3 — code intelligence and workflow isolation.** New Tree-sitter codebase-graph, fast reflink worktree, and workflow-host crates add cross-file navigation, isolated parallel-agent workspaces, and durable workflow lifecycle management. Provider credential refresh, schema-guided tool-input coercion, new hook seams, safer repeated compaction, and plugin SHA-256 pinning harden long-running agent sessions.
 
@@ -99,9 +101,10 @@ HiPMMCode Desktop **v1.0.7** packages the Web workspace with compiled
 - **Linux x64:** unsigned AppImage and Debian `.deb` packages.
 - Every package is covered by the release `SHA256SUMS` file.
 
-The immutable Desktop tag is **`desktop-v1.0.7`** (bundled core 1.0.5). It must
-not replace the CLI `v1.0.7` release as GitHub **Latest**, because the terminal
-installers below use `releases/latest/download/install.sh` and `install.ps1`. See
+The immutable Desktop tag is **`desktop-v1.0.7`** (bundled core 1.0.5). Do not
+mark any `desktop-v*` release as GitHub **Latest**: `hipmmcode update` (1.3.16 and
+earlier) and the GitHub fallback install commands below rely on GitHub's
+`releases/latest`, so the CLI release must stay Latest. See
 [Desktop release notes](DESKTOP_RELEASE_NOTES.md) for the exact asset manifest,
 installation notes, and checksum verification.
 
@@ -110,6 +113,12 @@ installation notes, and checksum verification.
 **Platforms**: macOS (Apple Silicon & Intel), Linux (x64 & arm64), and Windows (x64) — all native.
 
 **curl (recommended)**
+
+```bash
+curl -fsSL https://www.hipmmai.com/hipmmcode/releases/latest/install.sh | bash
+```
+
+Fallback (GitHub):
 
 ```bash
 curl -fsSL https://github.com/HiPMMAI/hipmmcode/releases/latest/download/install.sh | bash
@@ -129,6 +138,12 @@ npm install -g @hipmmai/hipmmcode
 ```
 
 **Windows (PowerShell)**
+
+```powershell
+irm https://www.hipmmai.com/hipmmcode/releases/latest/install.ps1 | iex
+```
+
+Fallback (GitHub):
 
 ```powershell
 irm https://github.com/HiPMMAI/hipmmcode/releases/latest/download/install.ps1 | iex
@@ -183,7 +198,9 @@ Binary-only, free to use; no redistribution or reverse engineering. See [LICENSE
 
 **hipmmcode** 是终端里的全能 AI 编程智能体:全屏 TUI,可在 29+ 模型渠道(Anthropic、OpenAI、Gemini、DeepSeek、Kimi、MiniMax、通义、智谱、自定义代理……)上编排 LLM 智能体团队。
 
-**v1.3.4 新增 —— Grok 调用 Artifact 不再只发空参数、反复重试。** Artifact 参数改为和 Claude Code 一样的平铺结构：所有参数列在顶层，`action` 选一种，不写时按 publish 处理。原来按用法分开的参数结构让 Grok 只会发出 `{}`，一次回复里能连发上千次。
+**v1.3.16 新增 —— 权限检查更严、SDK 运行更稳、专业界面更新。** deny / ask 规则会检查复合命令和 PowerShell 的每一段；`-p` 和 SDK 运行会把 auto 模式未能检查的操作报为错误，关闭 stdin 后照常跑完，恢复会话时补齐中断的工具调用；HTTP、SSE 上的 MCP 异常回复立即失败，不再挂住；新增 `Interrupt` 钩子，回合被打断时触发；`/help`、信任对话框和 `/` 菜单改版，新增调整推理强度的按键，很长的 diff 自动折叠；不支持的子命令会明确报错退出。可以从官方下载服务器安装或升级：`curl -fsSL https://www.hipmmai.com/hipmmcode/releases/latest/install.sh | bash`（macOS / Linux），`irm https://www.hipmmai.com/hipmmcode/releases/latest/install.ps1 | iex`（Windows）。macOS 版已用 Developer ID 签名并公证，下载后可用 `SHA256SUMS` 校验。
+
+**v1.3.4 新增 —— Grok 调用 Artifact 不再只发空参数、反复重试。** Artifact 参数改为平铺结构：所有参数列在顶层，`action` 选一种，不写时按 publish 处理。原来按用法分开的参数结构让 Grok 只会发出 `{}`，一次回复里能连发上千次。
 
 **v1.3.3 —— 全屏终端不再闪屏、不留残影。** 所有面板逐行原地覆盖并放在一次同步更新里，按方向键、关闭面板、后台任务完成、打开 `/help` 这类页面都不再先空白一下。Ctrl+Enter 立即发送输入框里的话，和「Send now」一样。`grep`、`diff`、`test` 等返回 1 时显示为结果，不再算失败。关闭远程控制最多等 3 秒。一轮结束时滚动滚轮不再调出旧消息；只有真正失败的命令才显示红点。`/compact` 和切换模型后上下文显示的是真实用量；切到窗口更小的模型时，发下一条消息前会先压缩；回合中途压缩后不再崩溃退出；`serve`/SDK 和 `exec` 模式也会自动压缩。Shift+Tab、Esc 中断和排队消息反应更快；后台 shell 详情每秒刷新；auto 模式下 `/allow` 预设的删除规则交给 auto 模式判断；生视频、配音走原生工具，没有原生能力时用本机语音合成和 `video-script` 技能兜底。
 
@@ -245,7 +262,7 @@ Binary-only, free to use; no redistribution or reverse engineering. See [LICENSE
 
 **v0.15.0 新增 —— xAI Grok 设备码 OAuth、Imagine 出图、Responses 联网。** `hipmmcode model xai-oauth` 设备码登录（或复用 `~/.grok/auth.json`），token 自动刷新。Grok 渠道上 `GenerateImage` 走 Imagine，`WebSearch` 走 Responses `web_search`。DeepSeek V4 API id 与回合中 **[Send now]** / 双 Enter 队列一并打磨。详情参见[发行说明](RELEASE_NOTES.md)。
 
-**v0.14.1 新增 —— 与 Claude 一致的滚动及明确的 Provider 搜索路由。** 鼠标滚轮完整移植 Claude Code 2.1.220 按时间驱动的加速模型，现代 VS Code/xterm.js 版本不再受过时版本上限影响，并已通过 tmux 黑盒测试和真实 VS Code 测试与 Claude Code 对照验证。真正支持 Anthropic 原生工具的端点使用服务端 `web_search_20250305`；OpenAI 兼容渠道及返回普通 `tool_use` 的 Anthropic 外形代理使用客户端 AnySearch。Unix Bash 启动器还移除了会导致 macOS `setsid()` 返回 `EPERM` 的冲突进程组设置。
+**v0.14.1 新增 —— 更顺滑的滚动及明确的 Provider 搜索路由。** 鼠标滚轮采用完整的按时间驱动的加速模型，现代 VS Code/xterm.js 版本不再受过时版本上限影响，并已通过 tmux 黑盒测试和真实 VS Code 测试验证。真正支持 Anthropic 原生工具的端点使用服务端 `web_search_20250305`；OpenAI 兼容渠道及返回普通 `tool_use` 的 Anthropic 外形代理使用客户端 AnySearch。Unix Bash 启动器还移除了会导致 macOS `setsid()` 返回 `EPERM` 的冲突进程组设置。
 
 **v0.13.3 新增 —— 代码智能与工作流隔离。** 新增基于 Tree-sitter 的代码库图、快速 reflink worktree 与 workflow-host crate，提供跨文件导航、并行 agent 隔离工作区和可持久化的工作流生命周期管理。Provider 凭证刷新、工具输入按 Schema 强制转换、新的钩子缝、重复压缩保护和插件 SHA-256 锁定进一步加固长时间运行的 agent 会话。
 
@@ -265,9 +282,9 @@ HiPMMCode Desktop **v1.0.7** 将 Web 工作台与编译后的 **hipmmcode v1.0.5
 - **Linux x64：** 当前为未签名 AppImage 与 Debian `.deb`。
 - 所有安装包均由 release 中的 `SHA256SUMS` 覆盖。
 
-桌面版使用不可变标签 **`desktop-v1.0.7`**（内置核心 1.0.5），不要将它设为
-GitHub **Latest**。下方终端安装命令依赖 `releases/latest/download/install.sh`
-与 `install.ps1`，因此 CLI `v1.0.7` 必须继续保持 Latest。完整文件清单、安装
+桌面版使用不可变标签 **`desktop-v1.0.7`**（内置核心 1.0.5）。不要把任何
+`desktop-v*` 设为 GitHub **Latest**：`hipmmcode update`（1.3.16 及以前）和下方的
+GitHub 备用安装命令依赖 GitHub 的 `releases/latest`，所以 CLI 仍要保持 Latest。完整文件清单、安装
 提示和校验方法见[桌面版发行说明](DESKTOP_RELEASE_NOTES.md)。
 
 ## 安装
@@ -275,6 +292,12 @@ GitHub **Latest**。下方终端安装命令依赖 `releases/latest/download/ins
 **平台支持**:macOS(Apple Silicon 与 Intel)、Linux(x64 与 arm64)、Windows(x64)——全部原生支持。
 
 **curl(推荐)**
+
+```bash
+curl -fsSL https://www.hipmmai.com/hipmmcode/releases/latest/install.sh | bash
+```
+
+备用（GitHub）：
 
 ```bash
 curl -fsSL https://github.com/HiPMMAI/hipmmcode/releases/latest/download/install.sh | bash
@@ -294,6 +317,12 @@ npm install -g @hipmmai/hipmmcode
 ```
 
 **Windows(PowerShell)**
+
+```powershell
+irm https://www.hipmmai.com/hipmmcode/releases/latest/install.ps1 | iex
+```
+
+备用（GitHub）：
 
 ```powershell
 irm https://github.com/HiPMMAI/hipmmcode/releases/latest/download/install.ps1 | iex

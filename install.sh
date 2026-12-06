@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# hipmmcode installer — downloads the prebuilt binary for your platform.
+# hipmmcode installer — downloads the prebuilt binary for your platform
+# (official download server first, GitHub Releases as the fallback).
 #   curl -fsSL https://raw.githubusercontent.com/HiPMMAI/hipmmcode/main/install.sh | bash
 #
 # Installs into a versioned release directory and atomically flips a
@@ -9,6 +10,21 @@
 set -euo pipefail
 
 REPO="${HIPMMCODE_REPO:-HiPMMAI/hipmmcode}"
+# Official download server, tried before GitHub. HIPMMCODE_MIRROR overrides
+# the base URL; set it empty (or "off") to go straight to GitHub. A custom HIPMMCODE_REPO
+# without a mirror override also skips it (the server only has official builds).
+# Must be the www. host: the bare domain redirects to an empty reply.
+if [ "${HIPMMCODE_MIRROR+x}" = x ]; then
+  MIRROR="$HIPMMCODE_MIRROR"
+elif [ "${HIPMMCODE_UPDATE_MIRROR+x}" = x ]; then
+  MIRROR="$HIPMMCODE_UPDATE_MIRROR"
+elif [ -n "${HIPMMCODE_REPO:-}" ]; then
+  MIRROR=""
+else
+  MIRROR="https://www.hipmmai.com/hipmmcode/releases"
+fi
+MIRROR="${MIRROR%/}"
+case "$MIRROR" in 0|off|OFF|Off|none|false|disable|disabled) MIRROR="" ;; esac
 INSTALL_DIR="${HIPMMCODE_INSTALL_DIR:-$HOME/.local/bin}"
 if [ "${HIPMMCODE_PKG_ROOT+x}" = x ]; then
   [ -n "$HIPMMCODE_PKG_ROOT" ] || { echo "HIPMMCODE_PKG_ROOT is set but empty" >&2; exit 1; }
@@ -83,33 +99,70 @@ trap 'rmdir "$LOCK_DIR" 2>/dev/null || true' EXIT
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"; rmdir "$LOCK_DIR" 2>/dev/null || true' EXIT
 
-url="https://github.com/$REPO/releases/latest/download/hipmmcode-$label.tar.gz"
-echo "Downloading $url ..."
-curl -fsSL "$url" -o "$tmp/hipmmcode.tar.gz"
+asset="hipmmcode-$label.tar.gz"
 
-# Best-effort integrity check against the release's SHA256SUMS. Never fatal
-# on its own — an older release, a rate-limited fetch, or no local hash tool
-# shouldn't block an otherwise-good install; a MISMATCH is fatal (that means
-# the download is corrupt or was tampered with).
-sums_url="https://github.com/$REPO/releases/latest/download/SHA256SUMS"
-if curl -fsSL "$sums_url" -o "$tmp/SHA256SUMS" 2>/dev/null; then
-  expected=$(awk -v f="hipmmcode-$label.tar.gz" '$2 == f || $2 == "*"f {print $1; exit}' "$tmp/SHA256SUMS")
-  if [ -n "$expected" ]; then
-    if command -v sha256sum >/dev/null 2>&1; then
-      actual=$(sha256sum "$tmp/hipmmcode.tar.gz" | awk '{print $1}')
-    elif command -v shasum >/dev/null 2>&1; then
-      actual=$(shasum -a 256 "$tmp/hipmmcode.tar.gz" | awk '{print $1}')
-    elif command -v openssl >/dev/null 2>&1; then
-      actual=$(openssl dgst -sha256 "$tmp/hipmmcode.tar.gz" | awk '{print $NF}')
-    else
-      actual=""
-    fi
-    if [ -n "$actual" ]; then
-      if [ "$actual" != "$expected" ]; then
-        echo "SHA256 mismatch for hipmmcode-$label.tar.gz: expected $expected, got $actual" >&2
-        exit 1
-      fi
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  elif command -v openssl >/dev/null 2>&1; then
+    openssl dgst -sha256 "$1" | awk '{print $NF}'
+  fi
+}
+
+# The hash SHA256SUMS ($1) lists for $asset, lower-cased (empty if none).
+expected_sha256() {
+  awk -v f="$asset" '$2 == f || $2 == "*"f {print tolower($1); exit}' "$1"
+}
+
+# 1) Official download server: the package and SHA256SUMS from latest/. Its
+#    checksum is mandatory — anything short of a verified match (unreachable,
+#    slow, missing file, mismatch) falls back to GitHub below.
+fetched=0
+if [ -n "$MIRROR" ]; then
+  mirror_dir="$MIRROR/latest"
+  echo "Downloading $mirror_dir/$asset ..."
+  if curl -fsSL --connect-timeout 5 --max-time 20 "$mirror_dir/SHA256SUMS" -o "$tmp/SHA256SUMS" 2>/dev/null \
+    && curl -fsSL --connect-timeout 5 --speed-limit 1024 --speed-time 30 "$mirror_dir/$asset" -o "$tmp/hipmmcode.tar.gz"; then
+    expected=$(expected_sha256 "$tmp/SHA256SUMS")
+    actual=$(sha256_of "$tmp/hipmmcode.tar.gz")
+    if [ -n "$expected" ] && [ -n "$actual" ] && [ "$actual" = "$expected" ]; then
       echo "SHA256 verified."
+      fetched=1
+    elif [ -n "$expected" ] && [ -n "$actual" ]; then
+      echo "SHA256 mismatch on the download server for $asset (expected $expected, got $actual); trying GitHub..." >&2
+    else
+      echo "Could not verify the download server's $asset; trying GitHub..." >&2
+    fi
+  else
+    echo "Download server unavailable; trying GitHub..." >&2
+  fi
+  [ "$fetched" -eq 1 ] || rm -f "$tmp/hipmmcode.tar.gz" "$tmp/SHA256SUMS"
+fi
+
+# 2) GitHub Releases.
+if [ "$fetched" -ne 1 ]; then
+  url="https://github.com/$REPO/releases/latest/download/$asset"
+  echo "Downloading $url ..."
+  curl -fsSL "$url" -o "$tmp/hipmmcode.tar.gz"
+
+  # Best-effort integrity check against the release's SHA256SUMS. Never fatal
+  # on its own — an older release, a rate-limited fetch, or no local hash tool
+  # shouldn't block an otherwise-good install; a MISMATCH is fatal (that means
+  # the download is corrupt or was tampered with).
+  sums_url="https://github.com/$REPO/releases/latest/download/SHA256SUMS"
+  if curl -fsSL "$sums_url" -o "$tmp/SHA256SUMS" 2>/dev/null; then
+    expected=$(expected_sha256 "$tmp/SHA256SUMS")
+    if [ -n "$expected" ]; then
+      actual=$(sha256_of "$tmp/hipmmcode.tar.gz")
+      if [ -n "$actual" ]; then
+        if [ "$actual" != "$expected" ]; then
+          echo "SHA256 mismatch for $asset: expected $expected, got $actual" >&2
+          exit 1
+        fi
+        echo "SHA256 verified."
+      fi
     fi
   fi
 fi

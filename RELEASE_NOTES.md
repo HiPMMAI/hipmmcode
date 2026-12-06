@@ -1,3 +1,19 @@
+# HiPMMCode v1.3.16 更新总结
+
+同步到 v1.3.16。权限检查更严，SDK 和 `-p` 更稳，修了一批 MCP 问题，新增 Interrupt 钩子，专业界面也有一轮更新。安装包已上传到官方下载服务器：`curl -fsSL https://www.hipmmai.com/hipmmcode/releases/latest/install.sh | bash`，Windows 用 `irm https://www.hipmmai.com/hipmmcode/releases/latest/install.ps1 | iex`。
+
+- **权限。** deny / ask 规则逐段检查复合命令，包括 `$( … )` 和反引号里的命令；PowerShell 按语句逐条判断；含 `$'...'` 的命令不再判为只读；Bash / PowerShell 的“不再询问”只记命令前缀，ask 规则继续有效；acceptEdits 不再自动放行 `McpConfig`；托管的 `disableAutoMode` 不会被子智能体定义重新打开；ask 规则的确认卡写明规则和所在设置文件，只问一次；只读命令访问工作目录外时给出“只允许读取”的选项。
+- **未能检查的操作算作错误。** `-p` 和 SDK 运行中，auto 模式因无法检查而拒绝的操作写进 `permission_denials`，结果改为 `is_error: true`、退出码 1（设置 `HIPMMCODE_DISABLE_UNCHECKED_ACTIONS_ERROR` 可关闭）。
+- **SDK 与 stream-json。** 关闭 stdin 不再中止正在跑的回合；输入里的非 UTF-8 字节不再让读取停下；回合开始前发来的 interrupt 不再丢失；没有 API key 也会回应 `initialize`；`--permission-prompt-tool` 拿到真实的 `tool_use_id`；子进程能拿到 `HIPMMCODE_SESSION_ID`。
+- **`-p` 与恢复会话。** 非 API 错误也会输出 `error_during_execution` 结果；恢复会话时补齐没有结果的工具调用，不再报 400；个别坏字节不再让导入的会话打不开。
+- **MCP。** HTTP 不再把服务端请求当成调用结果，畸形回复直接失败；SSE 断开后的调用立即失败；两个插件的同名服务器不再互相影响；`/mcp enable|disable` 要写服务器名或 `all`；在未信任的文件夹里，`mcp list` / `mcp get` 不启动用户、插件和托管的 stdio 服务器。
+- **钩子。** 新增 `Interrupt` 事件（主对话回合被打断时触发）；后台钩子唤醒达到上限时弹出提示；`additionalContext` 里不是字符串的内容会被去掉并告知插件。
+- **专业界面。** `/help` 和信任文件夹对话框改版；`/` 菜单搜索更准，并能补全参数；`shift+↑/↓`、`ctrl+x =/-` 调整推理强度；很长的 diff 只显示增删行数（ctrl+o 看全部）；连接错误写明原因；`/status` 增加 token 来源、预估费用和诊断信息；放弃转录搜索时不再崩溃；提示建议默认开启。
+- **命令行。** 不支持的子命令报错退出，并说明 hm 里用什么代替，不再当成提示词发给模型；`hipmmcode <子命令> --help` 只列该子命令的选项；`license activate` 按已安装的场景插件自动选模块；场景工具新增通用名 `scene_snippet` / `scene_script`。
+- **修复。** Glob 写了文件夹时只搜那个文件夹；WebFetch 30 秒没有数据就放弃；`/rewind` 不再误删编辑失败时原本不存在的文件；退出 worktree 删除前重新检查有没有新内容；工具参数不是对象时不再影响后续请求；子智能体第一次打开网页不再因为鼠标停在窗口上被拒。
+
+**平台：** macOS（Apple Silicon / Intel / universal，Developer ID 签名并已公证）、Linux（x64 / arm64，musl 静态）、Windows（x64，未签名）。下载后请用 `SHA256SUMS` 校验。公开仓 tag：`v1.3.16`。
+
 # HiPMMCode v1.3.15 更新总结
 
 同步到 v1.3.15。补齐许可证命令、场景插件、浏览器只读能力和界面命令。
@@ -23,17 +39,17 @@
 
 # HiPMMCode v1.3.13 更新总结
 
-新增友好界面：用按钮和面板代替斜杠命令；专业界面对齐 Claude Code 2.1.329，补齐子代理、后台任务和 SDK 事件；没设模型时按渠道选默认模型。
+新增友好界面：用按钮和面板代替斜杠命令；专业界面补齐子代理、后台任务和 SDK 事件；没设模型时按渠道选默认模型。
 
 - **友好界面。** 输入 `/ui friendly`（或 `--ui friendly`、`HIPMMCODE_UI`、`ui.style`）进入全屏的按钮式界面，背后是同一个 hm；面向 HiPMMCode 平台会员（普惠、高级、尊享三档），登录后凭证 7 天内断网也能用。默认按钮栏有模型、权限、计划模式、新建会话、任务、上下文，按钮可以自己增删排序；功能面板分组列出全部操作，可搜索。模型做事的过程按步骤卡显示，权限确认、提问、计划确认都是点按钮回答。界面语言 5 种、主题色 6 种，支持深色和浅色；中文按标点禁则折行，流式输出不闪。终端是 `TERM=dumb`、不是 UTF-8、窗口小于 50×16，或用了还不支持的启动参数时，自动用专业界面。MCP 服务的添加删除和远程控制也能在面板里完成。输入历史跨会话保留，以 `!` 开头可以直接运行命令。渠道、账号、自建网关的团队成员管理、关于与更新、定时任务、记忆、后台会话等面板都能在功能面板里打开（其中 6 个面板要连上后台才能用）；斜杠命令和别名都能直接执行。“从此处回退”可以回退会话、代码或两者；`--agent`、`--add-dir`、`--mcp-config` 等启动参数不再退回专业界面；新建定时任务可选“持久保留”，重启后仍在；新增钩子面板（可以添加、删除钩子，点设置文件直接打开编辑，改动下个会话生效）；渠道面板跟随界面语言；环境诊断面板改为中文（目前只有中文），平台会员登录也算已登录。按钮和功能名称统一为更规范的说法（如“从此处回退”“权限模式”“恢复会话”“查看变更”“环境诊断”“MCP 服务”“子代理”，权限模式叫逐项确认、自动接受编辑、计划模式、跳过确认、智能审批、自动拒绝），旧名称仍可搜索。
 - **没设模型时按渠道选默认模型。** OpenAI 用 `gpt-6.2-astra`，anthropic 用 Sonnet，anthropic-claude 和平台会员用 `claude-opus-5-5`；原来一律回落到 `gpt-4o-mini`。模型校验改到后台，启动更快。
 - **子代理与多智能体。** 前台子代理卡在没人回答的权限确认上时可以转到后台（默认关闭）；Agent 工具说明按调用方生成；`HIPMMCODE_WORKER_CHECKIN_SCHEDULE` 定时提醒仍在跑的工作；代理定义支持 `autoCompactWindow`。
 - **后台任务。** `-p` 模式下后台 shell 有时限、结束后最多等 10 分钟，不再无限等待；任务被停止时写明原因；非 0 退出码附带解释。
 - **SDK 与 stream-json。** 新增 `task_started`、`task_progress`、`task_updated`、`task_notification` 事件和 `stop_task`；子代理消息默认只转发工具调用，`--forward-subagent-text` 转发全部；支持 `--json-schema`、`-r`、`--permission-prompts none`；费用和统计计入子代理；Anthropic 渠道下，assistant 消息带上服务端搜索和抓取的块；`-p` 下 PreToolUse 钩子可以返回 `defer`，之后用 `--resume` 补跑被延后的工具。
-- **权限与工具。** 新设置 `blockReadsOutsideWorkingDirectories`、`denyInsteadOfPrompting`；连接 IDE 时 Edit / Write 在 IDE 里看对比并确认；GBK 等编码的文件能读；受保护文件清单与 Claude Code 一致；bypass 下带 `&` 的命令不再被拦下询问（已复测）；auto 模式下第一次读工作目录以外的文件时弹 Claude Code 的四选项确认，分类器放行的调用显示 `Allowed by auto mode`，拦下时输入框上方提示 `N recent blocks by auto mode`。
-- **MCP、钩子、设置、会话。** MCP 遇到 401 在后台刷新登录、不弹浏览器，超大结果存文件；支持 `managed-mcp.json` 统一管控，新增 `mcp get` 健康检查、`mcp serve` 和 ReadMcpResourceDirTool；钩子对齐 14 项；设置类型写错时指出是哪一项；`--resume` 可按关键词查找，ID 不存在时报错；`/resume` 支持归档，新增 `--from-pr`、`--tmux`；`/plan open` 用编辑器打开计划。Alt+T 改为“思考开 / 关”对话框，`keybindings.json` 认得 Claude Code 的全部动作名。
-- **模型。** GPT-6 系列按各型号的思考强度档位发送、不再发采样参数；Opus 5.5、Fable 5.2 等新模型按能力注入系统提示；`opusplan` 和 `[1m]` 模型可用，费用按实际模型计算；Claude 模型改用 Claude Code 的显示名（如 `Opus 5.5`）。
-- **对话框。** 专业界面的通用对话框左边距和 Claude Code 2.1.329 一样改为 2 格，/effort、/help、/resume、/config、/permissions、/skills、/memory 等的底部按键提示照 2.1.329 的写法；/status 里过长的值换行显示，不再截断。
+- **权限与工具。** 新设置 `blockReadsOutsideWorkingDirectories`、`denyInsteadOfPrompting`；连接 IDE 时 Edit / Write 在 IDE 里看对比并确认；GBK 等编码的文件能读；受保护文件清单补全；bypass 下带 `&` 的命令不再被拦下询问（已复测）；auto 模式下第一次读工作目录以外的文件时弹四选项确认，分类器放行的调用显示 `Allowed by auto mode`，拦下时输入框上方提示 `N recent blocks by auto mode`。
+- **MCP、钩子、设置、会话。** MCP 遇到 401 在后台刷新登录、不弹浏览器，超大结果存文件；支持 `managed-mcp.json` 统一管控，新增 `mcp get` 健康检查、`mcp serve` 和 ReadMcpResourceDirTool；钩子修正 14 项；设置类型写错时指出是哪一项；`--resume` 可按关键词查找，ID 不存在时报错；`/resume` 支持归档，新增 `--from-pr`、`--tmux`；`/plan open` 用编辑器打开计划。Alt+T 改为“思考开 / 关”对话框，`keybindings.json` 认得全部动作名。
+- **模型。** GPT-6 系列按各型号的思考强度档位发送、不再发采样参数；Opus 5.5、Fable 5.2 等新模型按能力注入系统提示；`opusplan` 和 `[1m]` 模型可用，费用按实际模型计算；Claude 模型改用简短显示名（如 `Opus 5.5`）。
+- **对话框。** 专业界面的通用对话框左边距改为 2 格，/effort、/help、/resume、/config、/permissions、/skills、/memory 等的底部按键提示改得更清楚；/status 里过长的值换行显示，不再截断。
 - **问题修复。** 全屏执行命令时编号反复跳动；后台 shell 输出里的控制序列原样打到屏幕上；后台 shell 面板按 Esc 后输入框乱码；stream-json 下 Opus 5.5 报 400；WebSearch 在 Claude 订阅通道报 400；OpenAI 新模型带工具时报 400；`-p` 下子代理完成后官方渠道空等约 6 分钟；1 小时缓存写入的费用算低；专业界面里带换行的链接地址被当成链接；报错输出到文件或管道时 `Error:` 仍带颜色码。NotebookEdit 插入后报新单元格 id，读取上限 100MB。
 
 **平台：** macOS（Apple Silicon / Intel / universal，Developer ID 签名）、Linux（x64 / arm64，musl 静态）、Windows（x64，未签名）。下载后请用 `SHA256SUMS` 校验。公开仓 tag：`v1.3.13`。
@@ -42,7 +58,7 @@
 
 Grok 调用 Artifact 不再只发空参数、反复重试。
 
-- **Artifact 参数改为平铺，和 Claude Code 一致。** 原来的参数按 8 种用法分成 8 套（顶层 `anyOf`），Grok 填不进去，只会发出空参数 `{}`，同一次回复里能连发上千个空调用。现在所有参数列在顶层，`action` 选一种；不写 `action` 时按 publish 处理（和 Claude Code 相同）；update、set_visibility、delete 缺 `hash` 时直接报错。用 grok-4.7 实测：新建页面时第一步正常发出 `{"action":"quickstart"}`。
+- **Artifact 参数改为平铺。** 原来的参数按 8 种用法分成 8 套（顶层 `anyOf`），Grok 填不进去，只会发出空参数 `{}`，同一次回复里能连发上千个空调用。现在所有参数列在顶层，`action` 选一种；不写 `action` 时按 publish 处理；update、set_visibility、delete 缺 `hash` 时直接报错。用 grok-4.7 实测：新建页面时第一步正常发出 `{"action":"quickstart"}`。
 
 # HiPMMCode v1.3.3 更新总结
 
@@ -52,11 +68,11 @@ Grok 调用 Artifact 不再只发空参数、反复重试。
 - **Bash 命令少报红。** `grep`/`rg` 没搜到、`diff` 有差异、`test`/`[` 条件不成立、`find` 部分目录不可读时返回的 1 不再算失败，显示为「No matches found」「Files differ」「Condition is false」等结果（看的是管道/命令链最后一段，2 及以上仍算失败）；工具说明也提醒模型：探测类命令加 `|| true`、先看每步输出再继续、`ssh` 里的文件在远端、`rsync`/`scp` 每个源都要带 `host:`。
 - **全屏不再闪屏、不留残影。** 模型、思考强度、配置、`/status`、`/cost`、回退、MCP、Agents、记忆、复制、帮助等所有面板改成「逐行原地覆盖」并放在同步更新里，按方向键不再先空白再出现；面板关闭时不再先擦最后一行；后台任务完成时不再退出全屏、打印一行再整屏重画；`/help` 等静态页的清屏和页面内容一次显示；`/model` 的「discovering models…」不再擦掉输入框；`/help` 按 Esc 直接回到输入框，不再多一行「press any key」；分页器滚动不再逐行闪。
 - **关闭远程控制不再卡住。** 关掉 `/rc`、`/rcl` 时先停后台任务，再发告别消息，最多等 3 秒；中转站不响应时也能马上回到输入框。
-- **执行完不再自动冒出旧消息。** 一轮刚结束时滚动滚轮，输入框里不会再出现以前发过的消息或 `[Image #N]`。原因是交接时鼠标上报会短暂关闭，macOS 终端、iTerm2、Ghostty 会把这时的滚轮当成 ↑ 键，调出了历史记录；现在全屏期间鼠标上报一直开着。回车发送时，输入框清空和消息进入对话记录在同一帧完成（和 Claude Code 一样），不再残留已发出的文字，光标也不会闪出来。
-- **只有真正失败的才是红点。** 和 Claude Code 一样：运行中是灰点，命令成功是绿点，只有失败的命令是红点。一组命令跑完后不显示点，组里某个 `grep` 没搜到也不会把整组标红；按 Ctrl+O 展开仍能看到失败的那条是红色。
+- **执行完不再自动冒出旧消息。** 一轮刚结束时滚动滚轮，输入框里不会再出现以前发过的消息或 `[Image #N]`。原因是交接时鼠标上报会短暂关闭，macOS 终端、iTerm2、Ghostty 会把这时的滚轮当成 ↑ 键，调出了历史记录；现在全屏期间鼠标上报一直开着。回车发送时，输入框清空和消息进入对话记录在同一帧完成，不再残留已发出的文字，光标也不会闪出来。
+- **只有真正失败的才是红点。** 运行中是灰点，命令成功是绿点，只有失败的命令是红点。一组命令跑完后不显示点，组里某个 `grep` 没搜到也不会把整组标红；按 Ctrl+O 展开仍能看到失败的那条是红色。
 - **上下文和压缩跟得上。** `/compact` 后和切换模型后显示的上下文算上了工具定义，并保留上一次的真实用量，发下一条消息时不再突然变大。从大窗口模型（DeepSeek，100 万）切到小窗口模型（Grok 4.7，50 万）时，会在发出下一条消息前先压缩，而不是把自动压缩关掉。回合结束时判断压缩用的数和底部条一致，显示「100% · 0% until auto-compact」就会压缩。回合中途压缩后，回合结束时不再崩溃退出（`range start index … out of range`）。`serve`/SDK 会话和 `exec` 模式也会自动压缩了。
-- **操作更跟手。** 对照 Claude Code 源码排查卡顿：一轮结束时不再白等后台检查（原来最多 250 毫秒）；git 根目录和分支改为缓存（和 Claude Code 一样最多记 50 条），每轮结束启动的 git 进程从约 24 个降到 3 个；底栏的 `git:(main*)` 改到后台查询，大仓库里切换模式不再卡；流式输出的刷新间隔从 33 毫秒改为 16 毫秒（和 Claude Code 一致）。在 3 万个文件的仓库里用调试版实测：Shift+Tab 85→12 毫秒，Esc 中断后回到输入框 406→81 毫秒，排队的消息在上一轮结束后约 91 毫秒发出（原来约 214 毫秒）。
-- **后台 shell 详情实时更新。** 按 ↓ 打开某个后台 shell，输出和运行时长每秒刷新（和 Claude Code 一样）；查看时命令结束会直接显示 done；回合中弹出权限确认时，面板自动让开。
+- **操作更跟手。** 排查卡顿：一轮结束时不再白等后台检查（原来最多 250 毫秒）；git 根目录和分支改为缓存（最多记 50 条），每轮结束启动的 git 进程从约 24 个降到 3 个；底栏的 `git:(main*)` 改到后台查询，大仓库里切换模式不再卡；流式输出的刷新间隔从 33 毫秒改为 16 毫秒。在 3 万个文件的仓库里用调试版实测：Shift+Tab 85→12 毫秒，Esc 中断后回到输入框 406→81 毫秒，排队的消息在上一轮结束后约 91 毫秒发出（原来约 214 毫秒）。
+- **后台 shell 详情实时更新。** 按 ↓ 打开某个后台 shell，输出和运行时长每秒刷新；查看时命令结束会直接显示 done；回合中弹出权限确认时，面板自动让开。
 - **auto 模式下删除不再固定弹窗。** `/allow`「除删除外全部允许」预设写入的 `Bash(rm:*)` 等删除规则，在 auto 模式下交给 auto 模式判断，不再弹「Ask rule … overrides auto mode」；判断有风险时拒绝执行，让模型换个做法。你自己写的 ask 规则仍要手动确认，非 auto 模式下删除照旧确认。
 - **生视频、配音走原生工具。** GenerateVideo、GenerateSpeech 不再延迟加载，模型不会再绕开它们自己写脚本拼视频。GenerateVideo 只在接好原生视频模型的渠道（Grok Imagine、通义 HappyHorse）提供；Grok 查询进度时遇到断网、429、5xx 会等 5 秒继续查同一个任务，不再已经扣费却拿不到视频。GenerateSpeech 所有渠道都能用：渠道没有原生语音或原生失败时，改用本机合成（edge-tts → macOS say → espeak-ng，整句合成），结果里写明「本地合成」。原生生视频失败时，自动改用新的内置技能 `video-script` 用脚本做（先出分镜，字幕和配音按整句，交付前自检）。生图、生视频、配音的工具行会显示提示词首行。
 
@@ -78,17 +94,17 @@ Grok 调用 Artifact 不再只发空参数、反复重试。
 
 # HiPMMCode v1.3.1 更新总结
 
-启动页换成彩色点阵的 HM Bot。一轮对话的样子和行为对齐 Claude Code 2.1.316。
+启动页换成彩色点阵的 HM Bot。一轮对话的显示和行为全面打磨。
 
 - **启动标志。** 启动页左边是 12 行彩色盲文点阵的 HM Bot：弹簧天线、金头箍、金耳机、眨眼笑脸和蓝围巾。
 - **实时状态。** 转圈行写出正在做的事（`Reading`、`Writing`、`Running a web search`），带用时、token 数和思考状态。
 - **ultrathink。** 输入 `ultrathink`，这一轮的推理强度升到 xhigh，模型不支持时升到最高档。`CLAUDE_CODE_DISABLE_ULTRATHINK=1` 可以关掉。
-- **Markdown。** 斜体、粗斜体、删除线、自动链接、嵌套有序列表、引用竖线、转义和行尾反斜杠，显示和 Claude Code 一致。无序列表按层级显示 `•`、`◦`、`▪`，复制出来仍是 `- `。
+- **Markdown。** 斜体、粗斜体、删除线、自动链接、嵌套有序列表、引用竖线、转义和行尾反斜杠，都能正确显示。无序列表按层级显示 `•`、`◦`、`▪`，复制出来仍是 `- `。
 - **生成中不跳动。** 回复写的过程中看到的，就是写完后留下的样子。工具行和下面的回复之间保持一个空行；没写完的标题、列表项、行内代码等这一行写完再显示；表格整张写完才出现；调工具前的思考不再显示两次。
-- **换行宽度。** Linux 和 Windows 上，回复每行写满整个终端，和 Claude Code 一致，句末的 `。` 不会单独掉到下一行。macOS 上 `⏺` 圆点占两格，仍留出两列。中英混排继续按字换行。
+- **换行宽度。** Linux 和 Windows 上，回复每行写满整个终端，句末的 `。` 不会单独掉到下一行。macOS 上 `⏺` 圆点占两格，仍留出两列。中英混排继续按字换行。
 - **远程控制。** 输入框右上角显示 `/rc`、`/rcl` 的状态（`● /rcl active`、`○ /rc /rcl off`），推理强度留在底栏。`/rcl` 直连本机中转，开着 Clash、Surge 这类系统代理时不再报 502。
 - **本机代理。** `~/.zshrc` 里留着 `HTTPS_PROXY=http://127.0.0.1:7890` 这类指向本机的代理、但 VPN 没开时，hipmmcode 自动直连，平台会员渠道不开 VPN 也能用。VPN 开着就照常走代理，中途开关也会跟着切换。指向其他机器的代理不受影响。第三方 Grok 网关请用 `XAI_BASE_URL` + `XAI_API_KEY`（`GROK_MODELS_BASE_URL` 不是 hipmmcode 的变量，写了会落回官方 `api.x.ai`），这样不开 VPN 也能用 Grok；`xai-oauth`（SuperGrok 登录）始终连官方地址。
-- **Artifact 和 Claude Code 同一种做法。** 要做网页、报告、讲解页时，模型第一步调用 `Artifact` 的 `quickstart` 拿到设计规范，然后自己写 HTML 页面，最多用 `check` 检查一次就发布，不再先加载其他设计技能，也不再反复截图。规范要求先判断处理方式：介绍、报告、方案这类页面朴素精致，不加导航栏、行动按钮、大标题区和数字卡片带；落地页、游戏、工具才用更有设计感的处理。页面默认中文，颜色写成 `:root` 变量，深色模式同时跟随系统和手动切换，手机宽度两侧 16px、不横向滚动。页面可以只从 `<title>` 开始写，发布时自动套上外壳。新增 `check`（离线检查桌面和手机版式、标题、背景、深色写法）、`edits`（只改文件片段再发布）、`description` 和 `icon`；同目录引用的样式、脚本、图片自动内联成一个页面。不发布冒充真人或机构、伪造记录、骗取账号或支付信息的页面，别人的文件必须读完才发布。Markdown 发布、模板、信息图和精修照旧保留，三个模板和信息图也改成中文字体、三态深色和 16px 边距。
+- **Artifact 做页面的流程简化。** 要做网页、报告、讲解页时，模型第一步调用 `Artifact` 的 `quickstart` 拿到设计规范，然后自己写 HTML 页面，最多用 `check` 检查一次就发布，不再先加载其他设计技能，也不再反复截图。规范要求先判断处理方式：介绍、报告、方案这类页面朴素精致，不加导航栏、行动按钮、大标题区和数字卡片带；落地页、游戏、工具才用更有设计感的处理。页面默认中文，颜色写成 `:root` 变量，深色模式同时跟随系统和手动切换，手机宽度两侧 16px、不横向滚动。页面可以只从 `<title>` 开始写，发布时自动套上外壳。新增 `check`（离线检查桌面和手机版式、标题、背景、深色写法）、`edits`（只改文件片段再发布）、`description` 和 `icon`；同目录引用的样式、脚本、图片自动内联成一个页面。不发布冒充真人或机构、伪造记录、骗取账号或支付信息的页面，别人的文件必须读完才发布。Markdown 发布、模板、信息图和精修照旧保留，三个模板和信息图也改成中文字体、三态深色和 16px 边距。
 - **Grok 生图生视频对齐官方文档。** `generate_image` 新增 `input_image`，可以改一张图（工作区图片、https 链接或 data URI，走 `/images/edits`，只在 Grok 渠道可用）。`generate_video` 的参考图上限按模型区分：`grok-imagine-video-1.5` 最多 14 张，`grok-imagine-video` 最多 7 张；比例新增 `21:9`、`5:2`。编辑视频只发官方接受的字段（不再带时长、比例、分辨率）；续写视频的时长是新增部分，2–10 秒、默认 6 秒；编辑和续写都按官方文档使用 `grok-imagine-video`。以上均经 sub2api 网关真实生成验证（2k、21:9、改图、1080p、参考图加尾帧加配音、编辑、续写）。
 - **手机连着时，电脑上的对话不再闪。** 手机发来消息、或改了权限模式时，全屏界面原来会先退回普通终端再重新进入，中间露出一帧逐行输出的旧内容。现在接下来要跑的是普通对话或只是重画底栏时，保持在全屏里原地刷新；只有斜杠命令、Bash 命令这类要在普通终端输出的，才照旧切出去。
 - **手机上的「完成」行和终端一样。** 每轮结束时，Remote Control 把终端显示的那一行（`✻ Worked for 12s · done 22:49`）随 `result` 一起发给手机（`turn_line`），手机原样显示，用时、完成时刻、动词都和电脑一致；终端关了用时显示时也不发。
@@ -326,7 +342,7 @@ DeepSeek 识图：三个官方 SKU；Flash/Pro 贴图只在这一轮走 vision-e
 - **本机跨会话。** `@会话名`、`SendMessage` / `ListPeers` 走本机 UDS；`/peer list|accept|refuse`；`crossSessionInbound` 与 `dialogExpiry`（默认 5 分钟）。不实现跨机器 `bridge:`。
 - **Fork 子代理。** `subagent_type: "fork"` 继承父对话；print/SDK 默认关。
 - **Esc / Send now 保留已生成内容。** 打断当前轮时把半段助手回复写入历史，再发送排队消息。
-- **Auto 认 AskUserQuestion 答案。** 与 Claude 2.1.233 `fVp` 一致，点名后的软拦截可自动执行；硬拦截仍拒绝。
+- **Auto 认 AskUserQuestion 答案。** 点名后的软拦截可自动执行；硬拦截仍拒绝。
 - **GitLab token 脱敏** 与 **`HIPMMCODE_WEBFETCH_CACHE_TTL_MS`**（默认 15 分钟）。
 
 **平台：** macOS（Apple Silicon / Intel / universal）、Linux（x64 / arm64，musl 静态）、Windows（x64）。下载后请用 `SHA256SUMS` 校验。公开仓 tag：`v1.0.1`。
@@ -357,7 +373,7 @@ DeepSeek 识图：三个官方 SKU；Flash/Pro 贴图只在这一轮走 vision-e
 ## Auto mode 分类器可靠性
 
 - **stage-2 有界重试。** 两段式 Auto 分类器中，重负载的 stage-2 请求遇到瞬时供应商故障时，现在会在共享分类预算（stage-1 60s + stage-2 120s）的剩余时间内做一次有界重试；剩余不足 10 秒时跳过重试，直接 fail-closed。此前第三方通道的一次亚秒抖动就会让良性命令被报为 "Auto mode denied the `Bash` call"。
-- **判定语义不变。** `Unavailable` 仍是 deny + retry、不打开人工权限弹窗（Claude parity）；只有 transcript 过长（`TranscriptTooLong`）才回退人工确认。分类器故障期间只读工具照常可用。
+- **判定语义不变。** `Unavailable` 仍是 deny + retry、不打开人工权限弹窗；只有 transcript 过长（`TranscriptTooLong`）才回退人工确认。分类器故障期间只读工具照常可用。
 - **回归测试。** 新增端到端测试：首次分类器请求瞬时失败后可恢复并正常执行工具；block / unavailable 判定永不打开确认弹窗；both-mode stage-2 恢复路径覆盖有界重试。
 
 **平台：** macOS（Apple Silicon / Intel / universal）、Linux（x64 / arm64，musl 静态）、Windows（x64）。下载后请使用 `SHA256SUMS` 校验。
