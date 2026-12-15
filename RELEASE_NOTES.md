@@ -1,3 +1,19 @@
+# HiPMMCode v1.3.18 更新总结
+
+同步到 v1.3.18（含 v1.3.17 的全部改动）。打断更少，会员渠道更稳更省，专业界面整体整理了一轮。安装包已上传到官方下载服务器：`curl -fsSL https://www.hipmmai.com/hipmmcode/releases/latest/install.sh | bash`，Windows 用 `irm https://www.hipmmai.com/hipmmcode/releases/latest/install.ps1 | iex`。
+
+- **会员渠道。** 不再偶尔出现模型没思考、答非所问的回复；上一轮的思考内容原样带回，会话后续的请求直接读缓存，不再整段重写；系统提醒不再和问题连在一起；网关接受 `stop_sequences`，会员渠道上 auto 模式的安全审核可以正常工作。网关升级后即生效，会员机器不用升级。
+- **打断更少。** auto 模式第一次读工作目录以外的文件不再询问（`permissions.blockReadsOutsideWorkingDirectories` 仍然会拦）；acceptEdits 下 `mv` 只在会覆盖已有文件时询问；设置顶层的 `"defaultMode": "default"` 让会话以手动模式启动。
+- **搜索和取网页。** macOS 和 Linux x86_64 版里，模型用内置的 `find`/`grep` 搜索，不再提供 Glob/Grep（在 `--tools` 里写上，或设 `HIPMMCODE_SYSTEM_GREP=1` 可找回）；订阅和会员渠道上的网页搜索改为本机工具；WebFetch 在本机取网页，手动模式下会询问，`-p` 没有放行规则时拒绝。
+- **计划审批和提问。** 同一条消息里写好又提交的计划，卡上显示最新内容；在卡上按 Esc 就是拒绝，这一轮结束，仍留在计划模式。提问对话框重做：在任何选项上打字都能用自己的话回答，`ctrl+g` 用编辑器打开，按 Esc 真正结束这一轮。
+- **工作目录。** 启动时 `--add-dir` 给的目录会加载里面的技能、命令和智能体；经软链路径启动时，输入的路径也算工作目录。
+- **新设置 `timezone`。** 日期显示、网关按天统计用量默认用北京时间；`hm config set timezone=utc`、`timezone=beijing` 或 `timezone=+09:00`；`HIPMMCODE_TZ` 优先。
+- **SDK 与 `-p`。** 每个 `assistant` 事件带本次请求的用量；Stop 钩子生效；只有后台命令在跑时会话可报告空闲；`result` 先输出，收尾在后；每次 `-p` 最多一条提示建议；钩子超时按事件有默认值（多数 600 秒，`UserPromptSubmit`、切换模型和 `Interrupt` 为 30 秒）。
+- **专业界面。** `/sandbox` 有自己的面板；`/fork` 不带提示也能用；只执行过命令的会话 `/rename` 也能起名；`/` 菜单、`/help`、`/stats`、`/config`、`/import`、`/permissions` 等版式整理，底栏贴底；`ctrl+r` 历史搜索是单独面板；改动面板可聚焦（`ctrl+x tab`）、关闭（`ctrl+x x`）、调宽（`ctrl+x` 加方向键），`[ ask ]` 把文件改动带进下一条提示；新增 `/tps`（默认关），每轮结束显示输出速度。
+- **修复。** Edit 不再改写混用 CRLF 和 LF 的文件里未改动行的换行符；压缩对话直接写摘要，更快；后台面板不再等网络请求；`/resume` 立刻打开再在后台读会话列表。
+
+**平台：** macOS（Apple Silicon / Intel / universal，Developer ID 签名并已公证）、Linux（x64 / arm64，musl 静态）、Windows（x64，未签名）。下载后请用 `SHA256SUMS` 校验。公开仓 tag：`v1.3.18`。
+
 # HiPMMCode v1.3.16 更新总结
 
 同步到 v1.3.16。权限检查更严，SDK 和 `-p` 更稳，修了一批 MCP 问题，新增 Interrupt 钩子，专业界面也有一轮更新。安装包已上传到官方下载服务器：`curl -fsSL https://www.hipmmai.com/hipmmcode/releases/latest/install.sh | bash`，Windows 用 `irm https://www.hipmmai.com/hipmmcode/releases/latest/install.ps1 | iex`。

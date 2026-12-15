@@ -1,3 +1,19 @@
+# HiPMMCode v1.3.18
+
+Synced to v1.3.18 (includes everything from v1.3.17). Fewer interruptions, a steadier and cheaper membership channel, and a round of professional UI cleanup. Packages are on the official download server: `curl -fsSL https://www.hipmmai.com/hipmmcode/releases/latest/install.sh | bash`, or on Windows `irm https://www.hipmmai.com/hipmmcode/releases/latest/install.ps1 | iex`.
+
+- **Membership channel.** Replies no longer occasionally skip thinking and answer something unrelated; the previous reply's thinking is passed back, so later requests in a session read the cache instead of rewriting it; system reminders no longer run into the question; the gateway accepts `stop_sequences`, so auto mode's safety review works. Takes effect once the gateway is upgraded; member machines need no update.
+- **Fewer interruptions.** Auto mode no longer asks before its first read outside the working folders (`permissions.blockReadsOutsideWorkingDirectories` still blocks them); `mv` in acceptEdits asks only when it would replace a file; a top-level `"defaultMode": "default"` starts the session in manual mode.
+- **Search and fetch.** On macOS and Linux x86_64 the model searches with built-in `find`/`grep` and Glob/Grep are withheld (name them in `--tools` or set `HIPMMCODE_SYSTEM_GREP=1` to bring them back); web search on subscription and membership channels is a local tool; WebFetch fetches locally, asks in manual mode, and is refused in `-p` without an allow rule.
+- **Plan approval and questions.** The card shows the plan written in the same message; Esc on the card rejects it, ends the turn and stays in plan mode. The question dialog is redone: type on any option to answer in your own words, `ctrl+g` opens your editor, Esc really ends the turn.
+- **Working folders.** `--add-dir` at startup loads that folder's skills, commands and agents; a session started through a symlinked path keeps the typed path as a working folder.
+- **New `timezone` setting.** Dates, and the gateway's daily usage, use Beijing time by default; `hm config set timezone=utc`, `timezone=beijing` or `timezone=+09:00`; `HIPMMCODE_TZ` wins.
+- **SDK and `-p`.** Every `assistant` event carries that request's usage; Stop hooks take effect; a session can report idle while only background commands run; `result` comes before the wrap-up; at most one prompt suggestion per `-p` run; hook timeouts have per-event defaults (600 s for most, 30 s for `UserPromptSubmit`, model-switch and `Interrupt`).
+- **Pro UI.** `/sandbox` has its own panel; `/fork` works without a prompt; `/rename` can name a session that has only run commands; the `/` menu, `/help`, `/stats`, `/config`, `/import`, `/permissions` and others are tidied, with footers on the last row; `ctrl+r` history search is its own panel; the diff pane can be focused (`ctrl+x tab`), closed (`ctrl+x x`) and resized (`ctrl+x` + arrows), and `[ ask ]` attaches a file's diff to the next prompt; new `/tps` (off by default) shows each turn's output speed.
+- **Fixes.** Edit keeps the line endings of unchanged lines in files that mix CRLF and LF; compaction writes the summary directly and is faster; panels no longer wait on background network requests; `/resume` opens at once and loads the list in the background.
+
+**Platforms:** macOS (Apple Silicon / Intel / universal, Developer ID signed and notarized), Linux (x64 / arm64, static musl), Windows (x64, unsigned). Verify downloads with `SHA256SUMS`. Public tag: `v1.3.18`.
+
 # HiPMMCode v1.3.16
 
 Synced to v1.3.16. Tighter permission checks, steadier SDK and `-p` runs, MCP fixes, a new Interrupt hook and a round of professional UI updates. Packages are on the official download server: `curl -fsSL https://www.hipmmai.com/hipmmcode/releases/latest/install.sh | bash`, or on Windows `irm https://www.hipmmai.com/hipmmcode/releases/latest/install.ps1 | iex`.
