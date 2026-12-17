@@ -4,6 +4,8 @@
 
 **hipmmcode** is a provider-agnostic AI coding agent for your terminal: a fullscreen TUI that orchestrates teams of LLM agents across 29+ model channels (Anthropic, OpenAI, Gemini, DeepSeek, Kimi, MiniMax, DashScope, GLM, custom proxies, …).
 
+**New in v1.3.19 — faster first replies, leaner requests and a sturdier membership gateway.** hm connects to the channel while it starts, so a new session's first reply no longer pays the TCP and TLS handshake; DeepSeek, Kimi, Qwen and GLM load tools on demand, cutting a DeepSeek turn from about 50k to 21k input tokens; fixed channel ordering; gateway retries and fallbacks are no longer duplicated per member; `Shift+Left` selects text at an empty prompt and undo tracks paste, completion and recalled history separately; shell and file fixes including startup-file `cd`, Linux `pkill -f`/`pgrep -f`, UTF-16 files without a BOM, and config backups. Install or upgrade from the official download server: `curl -fsSL https://www.hipmmai.com/hipmmcode/releases/latest/install.sh | bash` (macOS / Linux) or `irm https://www.hipmmai.com/hipmmcode/releases/latest/install.ps1 | iex` (Windows). macOS builds are Developer ID signed and notarized; verify any download with `SHA256SUMS`.
+
 **New in v1.3.18 — fewer interruptions, a smarter membership channel and a cleaner professional UI.** The membership channel no longer occasionally answers without thinking, and passes the previous reply's thinking back so later requests hit the cache; WebFetch fetches locally and asks in manual mode; rejecting a plan card with Esc keeps you in plan mode; `--add-dir` at startup loads that folder's skills, commands and agents; the model searches with built-in `find`/`grep`; a new `timezone` setting (Beijing time by default); `/sandbox` gets its own panel, `/fork` works without a prompt, and the `/` menu, panels, permission dialogs and the diff pane are redone. v1.3.18 also includes everything from v1.3.17: auto mode no longer asks before its first read outside the working folders, `mv` in acceptEdits asks only when it would replace a file, a redone question dialog and the new `/tps`. Install or upgrade from the official download server: `curl -fsSL https://www.hipmmai.com/hipmmcode/releases/latest/install.sh | bash` (macOS / Linux) or `irm https://www.hipmmai.com/hipmmcode/releases/latest/install.ps1 | iex` (Windows). macOS builds are Developer ID signed and notarized; verify any download with `SHA256SUMS`.
 
 **New in v1.3.16 — tighter permission checks, steadier SDK runs and a professional UI refresh.** deny / ask rules now see every part of a compound command and PowerShell statement; `-p` and SDK runs report actions auto mode could not check as errors, survive a closed stdin and repair interrupted tool calls on resume; MCP replies over HTTP and SSE fail fast instead of hanging; a new `Interrupt` hook fires when a turn is interrupted; `/help`, the trust dialog and the `/` menu are redone, with effort step keys and collapsed long diffs; unsupported subcommands exit with a clear error. Install or upgrade from the official download server: `curl -fsSL https://www.hipmmai.com/hipmmcode/releases/latest/install.sh | bash` (macOS / Linux) or `irm https://www.hipmmai.com/hipmmcode/releases/latest/install.ps1 | iex` (Windows). macOS builds are Developer ID signed and notarized; verify any download with `SHA256SUMS`.
@@ -142,13 +144,15 @@ npm install -g @hipmmai/hipmmcode
 **Windows (PowerShell)**
 
 ```powershell
-irm https://www.hipmmai.com/hipmmcode/releases/latest/install.ps1 | iex
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; irm https://www.hipmmai.com/hipmmcode/releases/latest/install.ps1 | iex
 ```
+
+Windows PowerShell 5.1 does not enable TLS 1.2 by default; keep the leading protocol setting, or fetching the installer fails with "The underlying connection was closed" / "Unable to connect to the remote server".
 
 Fallback (GitHub):
 
 ```powershell
-irm https://github.com/HiPMMAI/hipmmcode/releases/latest/download/install.ps1 | iex
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; irm https://github.com/HiPMMAI/hipmmcode/releases/latest/download/install.ps1 | iex
 ```
 
 If the install succeeds but `hipmmcode` or `hipmmcode model` is not recognized in the current PowerShell window, open a new terminal or refresh `PATH` in place:
@@ -199,6 +203,8 @@ Binary-only, free to use; no redistribution or reverse engineering. See [LICENSE
 # hipmmcode（中文）
 
 **hipmmcode** 是终端里的全能 AI 编程智能体:全屏 TUI,可在 29+ 模型渠道(Anthropic、OpenAI、Gemini、DeepSeek、Kimi、MiniMax、通义、智谱、自定义代理……)上编排 LLM 智能体团队。
+
+**v1.3.19 新增 —— 第一次回复更快，请求更小，会员网关更稳。** hm 启动时就先连上渠道，新会话的第一句不用再等 TCP 和 TLS 握手；DeepSeek、Kimi、Qwen、GLM 按需加载工具，DeepSeek 每轮输入从约 5 万降到 2.1 万 token；渠道列表顺序固定；网关重试和退路状态按会员分开；输入框空时按 `Shift+←` 可以选文字，撤销把粘贴、补全、调出的历史各算一步；修了启动文件里的 `cd`、Linux 上的 `pkill -f`/`pgrep -f`、无 BOM 的 UTF-16 文件、配置备份等一批问题。可以从官方下载服务器安装或升级：`curl -fsSL https://www.hipmmai.com/hipmmcode/releases/latest/install.sh | bash`（macOS / Linux），`irm https://www.hipmmai.com/hipmmcode/releases/latest/install.ps1 | iex`（Windows）。macOS 版已用 Developer ID 签名并公证，下载后可用 `SHA256SUMS` 校验。
 
 **v1.3.18 新增 —— 打断更少，会员渠道更聪明，专业界面更整齐。** 会员渠道不再偶尔不思考就答非所问，上一轮的思考内容原样带回，后续请求直接命中缓存；WebFetch 在本机取网页，手动模式下会询问；在计划卡上按 Esc 拒绝后仍留在计划模式；启动时 `--add-dir` 给的目录会加载里面的技能、命令和智能体；模型用内置的 `find`/`grep` 搜索；新设置 `timezone`（默认北京时间）；`/sandbox` 有了自己的面板，`/fork` 不带提示也能用，`/` 菜单、各面板、权限框和改动面板都重新整理。v1.3.18 也包含 v1.3.17 的全部改动：auto 模式第一次读工作目录外的文件不再询问，acceptEdits 下 `mv` 只在会覆盖文件时询问，提问对话框重做，新增 `/tps`。可以从官方下载服务器安装或升级：`curl -fsSL https://www.hipmmai.com/hipmmcode/releases/latest/install.sh | bash`（macOS / Linux），`irm https://www.hipmmai.com/hipmmcode/releases/latest/install.ps1 | iex`（Windows）。macOS 版已用 Developer ID 签名并公证，下载后可用 `SHA256SUMS` 校验。
 
@@ -323,13 +329,15 @@ npm install -g @hipmmai/hipmmcode
 **Windows(PowerShell)**
 
 ```powershell
-irm https://www.hipmmai.com/hipmmcode/releases/latest/install.ps1 | iex
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; irm https://www.hipmmai.com/hipmmcode/releases/latest/install.ps1 | iex
 ```
+
+Windows PowerShell 5.1 默认未开启 TLS 1.2，命令开头的协议设置不能省略，否则下载安装脚本时会报“基础连接已经关闭”或“无法连接到远程服务器”。
 
 备用（GitHub）：
 
 ```powershell
-irm https://github.com/HiPMMAI/hipmmcode/releases/latest/download/install.ps1 | iex
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; irm https://github.com/HiPMMAI/hipmmcode/releases/latest/download/install.ps1 | iex
 ```
 
 如果安装成功后，当前 PowerShell 仍提示找不到 `hipmmcode` 或无法执行 `hipmmcode model`：

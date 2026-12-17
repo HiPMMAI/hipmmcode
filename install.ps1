@@ -3,6 +3,10 @@
 #   irm https://raw.githubusercontent.com/HiPMMAI/hipmmcode/main/install.ps1 | iex
 #
 # Requires Windows 10+ (bundled `tar`) and PowerShell 5.1+.
+# Windows PowerShell 5.1 does not enable TLS 1.2 by default: the one-liner that
+# fetches this script must set it first, e.g.
+#   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; irm <url> | iex
+# (this script then enables TLS 1.2 for its own downloads below).
 $ErrorActionPreference = "Stop"
 
 $repo = if ($env:HIPMMCODE_REPO) { $env:HIPMMCODE_REPO } else { "HiPMMAI/hipmmcode" }

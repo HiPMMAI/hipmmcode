@@ -1,3 +1,18 @@
+# HiPMMCode v1.3.19 更新总结
+
+会话的第一句回得更快，DeepSeek 等渠道按需加载工具、请求更小；会员网关更稳；输入框、Shell 和文件读写的一批细节更顺手。
+
+- **新会话的第一句更快出字。** hm 启动时就先连上渠道（或会员网关），第一轮不再等 TCP 和 TLS 握手。在经过代理的 Mac 上，第一次请求从约 3.8 秒降到 1.6 秒。
+- **DeepSeek、Kimi、Qwen、GLM 按需加载工具。** 它们的 OpenAI 兼容渠道和 Anthropic 渠道一样，把工具放到 ToolSearch 后面按需加载：DeepSeek 每轮输入从约 5 万降到 2.1 万 token，缓存照样命中；MCP 服务晚连上也不会再把缓存作废。本地服务（LM Studio、MLX、Ollama）仍然带全部工具。
+- **渠道列表顺序固定。** `/model` 和 `hm models` 里内置渠道按登记顺序、自定义渠道按名字排，每次启动都一样。
+- **会员网关。** 上游拒收的请求不再由网关和会员两边各重试一遍（以前一条消息可能打上游约 25 次）；退路状态按会员分开记，一个会员被拒不再影响所有人。非 Anthropic 子渠道（DeepSeek 等）在上游要求时会带回之前的思考内容，不再每条带工具调用的消息都报错。网关升级后生效。
+- **全屏与输入框。** 输入框为空时按 `Shift+←` 出现光标，可以选文字；`Ctrl+]` 打开光标处的链接。撤销（`Ctrl+_`）把粘贴、补全、调出的历史各算一步，还能找回被调出的历史替换掉的草稿；暂存的 `!` 或 `/` 命令要按 `Ctrl+S` 才回来，不再自己跑出来；用 `↑` 调回被停止的提示时，图片也一起回来。
+- **Shell 与文件。** `.bash_profile` 这类启动文件里的 `cd` 不再让命令跑到别的目录；Linux 上 `pkill -f`、`pgrep -f` 不再匹配到执行它的命令自己；停止命令时不会误伤拿到同一个进程号的无关进程；Fedora 没装 `gettext` 时，输错命令不会再无限起 shell。读文件被中断后，不能再覆盖没看过的文件；没有 BOM 的 UTF-16 文件能正常读出；目录只读但文件可写时，设置照样能保存；配置文件保留滚动备份，设 `HIPMMCODE_RESTORE_CONFIG_FROM_BACKUP` 后，`hm -p` 能从备份恢复损坏的配置；插件市场更新时，旧副本挪进 `~/.hipmmcode/plugins/.trash`。
+- **MCP、钩子和命令。** 服务器取消表单时表单会关掉；表单开着时调用不会超时；重连或登录不会取消正开着的表单。`UserPromptSubmit` 钩子能拿到 `attachments`；托管钩子没跑成时 `hm -p` 会在 stderr 提示；`/cd` 后新目录的说明文件会加载给钩子和子智能体；`/code-review` 支持 `--include-nits` 和 `--include-pre-existing`；子智能体回报时，不再把慢的 commit、push 挪到后台。
+- **读屏和颜色。** 读屏模式下链接写出地址、`/tasks` 计时不再每秒刷新、菜单文本框能删词；设 `HIPMMCODE_ACCESSIBILITY=1` 后终端光标跟着选中行走；主题颜色更新，默认主题的灰字更清楚。
+
+**平台：** macOS（Apple Silicon / Intel / universal，Developer ID 签名）、Linux（x64 / arm64，musl 静态）、Windows（x64，未签名）。下载后请用 `SHA256SUMS` 校验。公开仓 tag：`v1.3.19`。
+
 # HiPMMCode v1.3.18 更新总结
 
 同步到 v1.3.18（含 v1.3.17 的全部改动）。打断更少，会员渠道更稳更省，专业界面整体整理了一轮。安装包已上传到官方下载服务器：`curl -fsSL https://www.hipmmai.com/hipmmcode/releases/latest/install.sh | bash`，Windows 用 `irm https://www.hipmmai.com/hipmmcode/releases/latest/install.ps1 | iex`。
