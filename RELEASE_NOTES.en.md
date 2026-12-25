@@ -1,3 +1,22 @@
+# HiPMMCode v1.3.20
+
+Use hm on another computer with `hm connect`, get messages through while a command is still running, and let computer use sort out its own permission problems. Compaction is more accurate, and sessions connected to an IDE no longer push each other off.
+
+- **New `hm connect`.** Use hm on another computer, usually a server, from this one. The conversation, model, files and commands stay there; your machine shows the screen and takes input. `hm connect <ssh-host>` connects over SSH and lists running and saved conversations; `hm connect --account` goes through your platform account (VIP or higher), end-to-end encrypted by default. Midway, `/connect <host>` switches over and `/disconnect` comes back.
+- **Queued messages arrive sooner.** Press Enter while a foreground command runs: after about 3 seconds the command moves to the background and your message reaches the model. It used to take 23 seconds. `Ctrl+Enter` (send now) also works in fullscreen in more terminals, and keeps the output so far.
+- **Computer use: permissions.** `/computer-use` detects a grant left over from an earlier helper and can clear it and grant again, with no need to restart hm. Errors now say exactly what is wrong, and `hipmmcode doctor` checks Accessibility and Screen Recording on macOS.
+- **Computer use: safety.** The helper only runs when hm launches it. Commands that run it directly or simulate keyboard and mouse input ask first, even in bypass-permissions mode; in auto mode they go to review.
+- **Compaction.** Whether to compact is decided from the usage the server reports, so it no longer happens too early. The summary is prepared in the background, and Esc cancels an automatic compaction.
+- **IDE connections.** Several sessions in one workspace no longer keep disconnecting each other, which could use up the machine's local ports and break ssh and network requests.
+- **Auto mode.** On more channels, only risky commands go to review. Builds, tests, `git commit` and edits inside the working folders run directly.
+- **Proxy fallback.** When a proxy on this machine is down, hm and the commands it starts connect directly, then use the proxy again once it is back.
+- **Safer commands.** `find` with both `-prune` and `-delete` is refused, because it would delete the files you meant to skip. A recursive `rm` on a relative path shows the folder it runs in. No permission prompt opens in the first 0.6 seconds after you send a message, so stray keys cannot answer it.
+- **Interface.** Panels dim the conversation behind them, hovering a link shows its address, and the fullscreen status bar no longer doubles or flickers.
+- **Code mode (experimental).** With `HIPMMCODE_CODE_EXPERIMENTAL_CODE_MODE=1`, the model can write JavaScript that calls several tools in a row. Off by default.
+- **Fixes.** Several hm processes writing at once no longer corrupt session transcripts or hook logs. Gateways that send all tool arguments at once are supported. Stopping a command with Esc is no longer sometimes delayed by half a second.
+
+**Platforms:** macOS (Apple Silicon / Intel / universal, Developer ID signed and notarized), Linux (x64 / arm64, static musl), Windows (x64, unsigned). Verify downloads with `SHA256SUMS`. Public tag: `v1.3.20`.
+
 # HiPMMCode v1.3.19
 
 Faster first replies, leaner requests on more channels, a sturdier membership gateway, and a round of refinements to the prompt, shell, and file handling.
