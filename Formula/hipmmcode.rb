@@ -1,9 +1,9 @@
 class Hipmmcode < Formula
   desc "Provider-agnostic AI coding agent for your terminal"
   homepage "https://github.com/HiPMMAI/hipmmcode"
-  version "1.3.20"
-  url "https://www.hipmmai.com/hipmmcode/releases/v1.3.20/hipmmcode-v1.3.20-darwin-universal.tar.gz"
-  sha256 "3323bf87f1e1a68097f129f41a6f8004983ed9c7a15867243f6cae4794677eb7"
+  version "1.3.21"
+  url "https://www.hipmmai.com/hipmmcode/releases/v1.3.21/hipmmcode-v1.3.21-darwin-universal.tar.gz"
+  sha256 "caff668e345f5d5c98b85e0ba32f00906a8dbf9c00fcc7be3433b36f45980d27"
 
   def install
     bin.install "hipmmcode"

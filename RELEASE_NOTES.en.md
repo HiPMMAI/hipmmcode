@@ -1,3 +1,38 @@
+# HiPMMCode v1.3.21
+
+Once the code is written, hm can commit it, open the pull request, review it and follow up; a new browser page lets you use hm without living in the terminal; two of your computers can send files to each other; subagents, background tasks, monitors, permission prompts and the panels follow Claude Code 2.1.358 throughout.
+
+- **`/web`: use the current conversation in the browser.** Type `/web` in the terminal and the conversation opens in your browser, in sync both ways. The page shows edits and file previews, switches conversations and workspaces, sets up scheduled tasks and takes voice input, with several looks in light and dark. It is served on this computer only (`127.0.0.1`).
+- **Send files between two computers (VIP).** While connected to another computer of yours, use `/download <path there> [place here]` and `/upload <path here> [place there]`, or just say what to send. Only devices you approved under the same account; credential files are refused, nothing is overwritten, and both sides keep a log. Both computers need 1.3.21.
+- **`/export` goes by the file ending.** `.md` writes Markdown, `.jsonl` the full saved record, anything else the text as shown on screen. Paths may start with `~/`.
+- **Copy to your own clipboard over `hipmmcode ssh`** by selecting text with the mouse.
+- **`/ship`: turn your changes into a pull request and follow it until it is merged.** In a GitHub repository, type `/ship`: hm commits, pushes, opens the pull request, reviews the code, fixes the problems it confirms, and keeps watching for up to 7 days. It waits 3 seconds before the commit and again before the push; `Esc` stops it. It does not merge, force-push, or push the default branch. Needs `gh`, signed in.
+- **`/steward`: watch a pull request that is already open.** It repairs failed checks, handles conflicts and answers comments until the pull request is merged or closed, or 7 days have passed. Nothing is spent on the model while nothing changes. `/steward stop` ends it. The environment variable `HIPMMCODE_DISABLE_SHIP=1` turns both commands off.
+- **`/code-review --stack`: review a stack of branches in one go.** Check out the top branch and run it; every finding names the branch it belongs to.
+- **Ask hm how to configure it.** The documentation now has a reference for every setting, config key and environment variable, plus a "Common settings" page. Ask hm how to set something up and it looks up the exact form, or makes the change for you.
+- **`/doctor prompt-audit`: check prompts and instruction files.** It reports only, and edits files only when you ask.
+- **Subagents and background tasks.** The task panel, the subagent page, waiting rows and notices are rebuilt after Claude Code 2.1.358; a parent agent waits for the agents it started before reporting; moving commands to the background, stopping tasks and resuming sessions are more accurate.
+- **Permission prompts.** The main conversation goes on while a subagent waits for an answer; "don't ask again" offers rules that fit the command better; commands with `&` and reads outside the working directory are no longer let through by a narrower rule, so these ask more often than before.
+- **Safer deletes.** In auto mode an `rm` whose target cannot be told is checked again as it runs; deletes aimed at the home folder or system folders are stopped.
+- **Gemini no longer fails every request with a 400.** Tool parameters, of built-in and MCP tools, are converted to the form Gemini accepts.
+- **PDFs and images.** GPT, Gemini and other channels now receive the PDFs and images that were read; a channel that refuses them gets a note in their place instead of failing the turn.
+- **`!` commands and queued messages.** `!` commands run in bash, show output while running and stop with `Ctrl+C`; images and `!` are kept when `↑` takes a queued message back.
+- **MCP and plugins.** Servers that come with plugins are named and deduplicated by Claude Code's rules; a server that needs a sign-in says so instead of showing as failed; the `/mcp`, `/plugin`, `/skills`, `/hooks` and `/agents` panels have a new layout.
+- **Settings and menus.** `/config`, `/model`, `/effort`, `/permissions`, `/memory`, `/usage` and the `/` menu match in display and keys; `/effort` applies per session.
+- **Stop stops everything.** A stop sent through the SDK also stops background subagents.
+- **Display.** Permission prompts, tables and long paths are no longer cut off in narrow windows; the light theme has its missing colors; a few needless jumps are gone.
+- **Fixed: the interface could freeze** when a reply ended just as the tab title animation ticked; also `/` commands that took a second or two on a busy disk, and dead keys while `/rewind` wrote its summary.
+- **Steadier `←` to the background.** The step in progress finishes first instead of being interrupted; on a busy computer hm keeps waiting for a slow background start, so the two sides never run at once; nothing is left on screen after leaving the background panel.
+- **`--effort` works on the membership channel.** It used to be dropped when the sign-in refreshed; it now holds for the whole session and is not written to the config file.
+- **A conversation just started counts as in use.** Another terminal or page that resumes it starts a copy, so two sides never write the same record.
+- **No internal markers in exports or on the phone.** Notices of background tasks and subagents show as one ordinary line.
+- **Several sessions in `serve` and `acp` no longer affect each other.** Each session runs in its own process: permission questions, permissions granted by a skill, and hooks stay in their own session, and if one fails the others keep running. Closing a session also ends the commands and hooks it started.
+- **Permission questions in editors (ACP) are no longer refused by mistake.** An action that needs approval asks you in the editor; in a trusted folder you can also choose not to be asked again.
+- **Steadier with many windows open.** Windows that read and write the sign-in, plan and remote control records at the same moment no longer overwrite each other, so the plan is not missed now and then, and a `/rc` prompt you already accepted does not come back.
+- **Hook callbacks registered through the SDK now run.** Before, they were accepted but never ran, and nothing told you so.
+
+**Platforms:** macOS (Apple Silicon / Intel / universal, Developer ID signed and notarized), Linux (x64 / arm64, static musl), Windows (x64, unsigned). Verify downloads with `SHA256SUMS`. Public tag: `v1.3.21`.
+
 # HiPMMCode v1.3.20
 
 Use hm on another computer with `hm connect`, get messages through while a command is still running, and let computer use sort out its own permission problems. Compaction is more accurate, and sessions connected to an IDE no longer push each other off.
